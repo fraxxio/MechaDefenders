@@ -36,11 +36,11 @@ Code given to you may break these limits. Read the compile errors and fix the co
 - Specs and tests that your task calls locked, and the tests of earlier features
 - `Packages/`, `ProjectSettings/` and `Assets/Third party/`, unless your task says so
 
-No backups are needed: the branch is kept outside this folder, and git doesn't work in here. This replaces the restore point that the `unity-pipeline` skill asks for. Put scratch files in `AgentScripts/`, never in `Assets/`.
+No backups are needed: the studio keeps the branch and makes the commits, and git doesn't work in the sandbox you run in. This replaces the restore point that the `unity-pipeline` skill asks for. Put scratch files in `AgentScripts/`, never in `Assets/`.
 
 ## The Editor
 
-A Unity Editor is already running on this project, without a window. Drive it with the `unity` command; the `unity-pipeline` skill explains it. Never start, close or restart an Editor.
+A Unity Editor is already running on this project, without a window. Drive it with the `unity` command; the `unity-pipeline` skill explains it. Where the skill and this file differ, follow this file. Never start, close or restart an Editor.
 
 Run each command on its own. A command that is allowed alone may be refused when joined to another, for example with `cd … &&` in front or `; echo $?` behind.
 
@@ -51,7 +51,7 @@ Run each command on its own. A command that is allowed alone may be refused when
 3. `unity command script recompile_status`, repeated until it reports a new `id` with status `completed`. If `failed` is true, fix the errors it lists and start again.
 4. Run the tests. Tests that run before step 3 is done test the old code.
 
-If only assets changed, there is no compile and no new `id`: go on to step 4.
+If only assets changed, there is no compile and no new `id`: go on to step 4. Before the first compile after the Editor started, the status is `idle` and the `id` is null.
 
 ## Tests
 
@@ -66,6 +66,8 @@ All of them must pass, with no new errors in the Console, before you finish.
 
 ## Commands of this project
 
+The Editor may start on an empty scene. Load the level first: `unity command game load_scene --name MainLevel`.
+
 | Command | What it does |
 | --- | --- |
 | `unity command game state` | The game's state, one `key=value` per line |
@@ -73,5 +75,5 @@ All of them must pass, with no new errors in the Console, before you finish.
 | `unity command game view_size --width 1280 --height 720` | Fixes the resolution of the Game view |
 | `unity command game load_scene --name MainLevel` | Loads a scene, in Edit or Play mode |
 
-- **Simulated input** (`runtime simulate_key`, `runtime simulate_pointer`) works only in Play mode (`unity command editor.playmode start`). Success only means that the input was sent: read `game state` before and after.
+- **Simulated input** (`runtime simulate_key`, `runtime simulate_pointer`) works only in Play mode (`unity command editor.playmode start`). In Edit mode it does nothing, yet still reports success. Success only means that the input was sent: read `game state` before and after.
 - **Pictures:** set `game view_size`, wait until `unity command script eval --code 'UnityEditor.ShaderUtil.anythingCompiling'` says `false`, capture once and throw it away, then capture again with `unity command capture game_view --output-path AgentScripts/view.png --source screen`. The first picture after a scene load or after Play mode can be black or wrong although the command succeeds. Look at the picture.
