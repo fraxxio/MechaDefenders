@@ -1,0 +1,7 @@
+{
+  "name": "RoboDefenders.Core",
+  "rootNamespace": "RoboDefenders.Core",
+  "references": [],
+  "noEngineReferences": true,
+  "autoReferenced": true
+}

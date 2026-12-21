@@ -59,3 +59,11 @@ crashlytics-build.properties
 .vscode/
 .idea/
 .vs/
+
+# The core's dotnet projects are written by hand; Unity skips dotnet~/
+!/Core/dotnet~/*/*.csproj
+/Core/dotnet~/*/bin/
+/Core/dotnet~/*/obj/
+
+# Scratch scripts of agents
+/AgentScripts/

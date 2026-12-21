@@ -1,0 +1,42 @@
+using System;
+
+namespace RoboDefenders.Core
+{
+    /// <summary>A square of the level grid. X grows to the right (world +X), Y away from the camera (world +Z).</summary>
+    public readonly struct Cell : IEquatable<Cell>
+    {
+        public Cell(int x, int y)
+        {
+            X = x;
+            Y = y;
+        }
+
+        public int X { get; }
+        public int Y { get; }
+
+        public Cell Step(Direction d) => d switch
+        {
+            Direction.Up => new Cell(X, Y + 1),
+            Direction.Right => new Cell(X + 1, Y),
+            Direction.Down => new Cell(X, Y - 1),
+            Direction.Left => new Cell(X - 1, Y),
+            _ => throw new ArgumentOutOfRangeException(nameof(d), d, null),
+        };
+
+        public bool Equals(Cell o) => X == o.X && Y == o.Y;
+        public override bool Equals(object obj) => obj is Cell o && Equals(o);
+        public override int GetHashCode() => (X * 397) ^ Y;
+        public override string ToString() => $"{X},{Y}";
+        public static bool operator ==(Cell a, Cell b) => a.Equals(b);
+        public static bool operator !=(Cell a, Cell b) => !a.Equals(b);
+    }
+
+    /// <summary>Clockwise from Up, so a value times 90 is the turn in degrees.</summary>
+    public enum Direction
+    {
+        Up,
+        Right,
+        Down,
+        Left,
+    }
+}

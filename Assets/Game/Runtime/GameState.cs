@@ -1,0 +1,48 @@
+using System;
+using System.Globalization;
+using System.Text;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using Object = UnityEngine.Object;
+
+namespace RoboDefenders.Game
+{
+    /// <summary>
+    /// The game's state as flat text, one `key=value` per line, for tests, play checks and agents.
+    /// Every feature adds the values its tests need to read. Existing keys keep their name and meaning.
+    /// </summary>
+    public static class GameState
+    {
+        /// <summary>False, with the reason, if the active scene has no level to describe.</summary>
+        public static bool TryDescribe(out string state, out string error)
+        {
+            state = error = null;
+            var scene = SceneManager.GetActiveScene().name;
+            var view = Object.FindAnyObjectByType<LevelView>();
+            if (view == null)
+            {
+                error = $"The active scene '{scene}' has no LevelView, so there is no game to describe. Load a level first.";
+                return false;
+            }
+            var text = new StringBuilder();
+            void Add(string key, object value) => text.Append(key).Append('=').Append(Convert.ToString(value, CultureInfo.InvariantCulture)).Append('\n');
+
+            Add("scene", scene);
+            Add("playing", Application.isPlaying ? 1 : 0);
+            Add("frame", Application.isPlaying ? Time.frameCount : 0);
+            Add("level.width", view.Level.Width);
+            Add("level.height", view.Level.Height);
+            Add("lane.cells", view.Level.Lane.Cells.Count);
+            Add("lane.spawn", view.Level.Lane.Spawn);
+            Add("lane.goal", view.Level.Lane.Goal);
+            var input = Object.FindAnyObjectByType<GameInput>();
+            Add("input.move.x", Round(input ? input.Move.x : 0f));
+            Add("input.move.y", Round(input ? input.Move.y : 0f));
+            Add("input.interactions", input ? input.Interactions : 0);
+            state = text.ToString().TrimEnd('\n');
+            return true;
+        }
+
+        private static double Round(float f) => Math.Round(f, 3);
+    }
+}

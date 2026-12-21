@@ -1,0 +1,120 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using RoboDefenders.Game;
+using Unity.Pipeline.Commands;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace RoboDefenders.Editor
+{
+    /// <summary>
+    /// The project's own commands: `unity command game &lt;name&gt;`. Each one reads its effect back
+    /// before it reports success.
+    /// </summary>
+    internal static class GameCommands
+    {
+        private const string Group = "game";
+        /// <summary>Frames an effect may take to show before the command fails.</summary>
+        private const int Patience = 120;
+
+        [CliCommand(Group, "state", "The game's state as text, one key=value per line. Fails if no level is loaded.", Effect = CommandEffect.ReadOnly)]
+        internal static ExitCode State(CommandContext cmd)
+        {
+            if (!GameState.TryDescribe(out var state, out var error))
+            {
+                cmd.Log.Error(error);
+                return ExitCode.Failed;
+            }
+            cmd.Result.Write(state);
+            return ExitCode.Success;
+        }
+
+        [CliCommand(Group, "where", "Where a named object is on the Game view: x and y in pixels from the bottom left, as 'runtime simulate_pointer' takes them.", Effect = CommandEffect.ReadOnly)]
+        internal static ExitCode Where(CommandContext cmd, [CliArg("target", "Exact name of an active object, such as Spawn, Goal or 'Ground 0,0'", Required = true)] string target)
+        {
+            var result = ScreenLocator.Locate(target, out var p, out var error);
+            if (result != LocateResult.Found)
+            {
+                cmd.Log.Error(error);
+                return result == LocateResult.NoSuchTarget ? ExitCode.NotFound : ExitCode.Failed;
+            }
+            if (!p.OnScreen) cmd.Log.Warning($"'{target}' is outside the view.");
+            cmd.Result.Write(new { target, x = Mathf.RoundToInt(p.At.x), y = Mathf.RoundToInt(p.At.y), onScreen = p.OnScreen, screenWidth = (int)p.Screen.x, screenHeight = (int)p.Screen.y });
+            return ExitCode.Success;
+        }
+
+        [CliCommand(Group, "view_size", "Give the Game view a fixed resolution, whatever the size of its window.", Effect = CommandEffect.Idempotent)]
+        internal static async Task<ExitCode> ViewSize(CommandContext cmd,
+            [CliArg("width", "Pixels, 64 to 4096")] int width = 1280, [CliArg("height", "Pixels, 64 to 4096")] int height = 720)
+        {
+            if (width < 64 || width > 4096 || height < 64 || height > 4096)
+            {
+                cmd.Log.Error($"--width and --height must be 64 to 4096; got {width} and {height}.");
+                return ExitCode.InvalidUsage;
+            }
+            PlayModeWindow.SetViewType(PlayModeWindow.PlayModeViewTypes.GameView);
+            PlayModeWindow.SetCustomRenderingResolution((uint)width, (uint)height, $"Fixed {width}x{height}");
+            uint w = 0, h = 0;
+            for (var i = 0; i < Patience; i++)
+            {
+                await Task.Yield();
+                cmd.CancellationToken.ThrowIfCancellationRequested();
+                PlayModeWindow.GetRenderingResolution(out w, out h);
+                if (w != width || h != height) continue;
+                cmd.Result.Write(new { width, height });
+                return ExitCode.Success;
+            }
+            cmd.Log.Error($"The Game view is {w}x{h} after {Patience} frames, not {width}x{height}.");
+            return ExitCode.Failed;
+        }
+
+        [CliCommand(Group, "load_scene", "Load a scene from the build settings by name, in Edit or Play mode. In Edit mode, refuses if the open scene has unsaved changes.", Effect = CommandEffect.Idempotent)]
+        internal static async Task<ExitCode> LoadScene(CommandContext cmd, [CliArg("name", "Scene name without folder or extension, such as MainLevel", Required = true)] string name)
+        {
+            var paths = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToList();
+            var path = paths.FirstOrDefault(p => string.Equals(Path.GetFileNameWithoutExtension(p), name, StringComparison.Ordinal));
+            if (path == null)
+            {
+                cmd.Log.Error($"No scene named '{name}' in the build settings. They have: {string.Join(", ", paths.Select(Path.GetFileNameWithoutExtension))}.");
+                return ExitCode.NotFound;
+            }
+            if (Application.isPlaying)
+            {
+                var load = SceneManager.LoadSceneAsync(path, LoadSceneMode.Single);
+                if (load == null)
+                {
+                    cmd.Log.Error($"Unity refused to load '{path}'. The reason is in the Console ('console get').");
+                    return ExitCode.Failed;
+                }
+                while (!load.isDone)
+                {
+                    await Task.Yield();
+                    cmd.CancellationToken.ThrowIfCancellationRequested();
+                }
+            }
+            else
+            {
+                for (var i = 0; i < SceneManager.sceneCount; i++)
+                {
+                    var open = SceneManager.GetSceneAt(i);
+                    if (!open.isDirty) continue;
+                    cmd.Log.Error($"The open scene '{open.name}' has unsaved changes. Save it, or reopen it to discard them, first.");
+                    return ExitCode.Failed;
+                }
+                EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
+            }
+            var active = SceneManager.GetActiveScene();
+            if (active.path != path || !active.isLoaded)
+            {
+                cmd.Log.Error($"The active scene is '{active.path}' after loading '{path}'.");
+                return ExitCode.Failed;
+            }
+            cmd.Result.Write(new { name = active.name, path, playing = Application.isPlaying });
+            return ExitCode.Success;
+        }
+    }
+}

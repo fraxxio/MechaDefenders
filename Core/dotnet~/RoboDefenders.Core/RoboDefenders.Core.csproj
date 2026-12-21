@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The same sources Unity compiles through Runtime/RoboDefenders.Core.asmdef. netstandard2.1 is
+       Unity's API compatibility level, so an API Unity lacks fails here too. -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <AssemblyName>RoboDefenders.Core</AssemblyName>
+    <RootNamespace>RoboDefenders.Core</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Runtime/**/*.cs" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,11 @@
+{
+  "name": "RoboDefenders.Core.Tests",
+  "rootNamespace": "RoboDefenders.Core.Tests",
+  "references": ["RoboDefenders.Core"],
+  "includePlatforms": ["Editor"],
+  "overrideReferences": true,
+  "precompiledReferences": ["nunit.framework.dll"],
+  "autoReferenced": false,
+  "defineConstraints": ["UNITY_INCLUDE_TESTS"],
+  "noEngineReferences": true
+}
