@@ -55,10 +55,6 @@ crashlytics-build.properties
 /[Aa]ssets/[Ss]treamingAssets/aa.meta
 /[Aa]ssets/[Ss]treamingAssets/aa/*
 
-# Third party assets (not redistributed via VCS)
-/[Aa]ssets/Third party/
-/[Aa]ssets/Third party.meta
-
 # IDE
 .vscode/
 .idea/
