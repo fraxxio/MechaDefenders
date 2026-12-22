@@ -42,6 +42,14 @@ namespace RoboDefenders.Core
             y = level.PlayerStart.Y;
         }
 
+        /// <summary>Puts it back as it was made: standing still on the level's start cell, facing 0.</summary>
+        internal void Reset()
+        {
+            x = level.PlayerStart.X;
+            y = level.PlayerStart.Y;
+            vx = vy = facing = 0.0;
+        }
+
         /// <summary>Throws if a character can't move by these numbers.</summary>
         internal static void Check(PlayerSettings settings)
         {

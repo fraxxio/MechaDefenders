@@ -248,7 +248,25 @@ namespace RoboDefenders.Core
         /// <see cref="StartWaves"/>, and the character standing still on the level's start cell, facing 0. Returns
         /// true. Before the battle is over it changes nothing and returns false.
         /// </summary>
-        public bool Restart() => throw new NotImplementedException();
+        public bool Restart()
+        {
+            if (!Over) return false;
+            enemies.Clear();
+            towers.Clear();
+            inWave = false;
+            spawned = 0;
+            spawnLeft = 0.0;
+            breakLeft = 0.0;
+            Phase = BattlePhase.Waiting;
+            Wave = 0;
+            GoalHealth = StartingGoalHealth;
+            Money = StartingMoney;
+            EnemiesArrived = 0;
+            EnemiesDestroyed = 0;
+            TowersRefused = 0;
+            Player?.Reset();
+            return true;
+        }
 
         /// <summary>
         /// Starts the waves: the first wave starts at once, and its first enemy comes at once. True if it started them;

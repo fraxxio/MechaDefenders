@@ -7,8 +7,8 @@ namespace RoboDefenders.Game
     /// <summary>
     /// Shows the enemies and towers of the running level and lets game time pass for them. Holds a Core
     /// <see cref="RoboDefenders.Core.Battle"/> made from the level; the rules are there.
-    /// Enter (counted by <see cref="GameInput"/>) starts the battle's waves.
-    /// Specs: Specs/enemy-walk.md, Specs/waves.md, Specs/tower.md, Specs/money.md.
+    /// Enter (counted by <see cref="GameInput"/>) or the Start button starts the battle's waves; Play again brings
+    /// back a fresh level. Specs: Specs/enemy-walk.md, Specs/waves.md, Specs/tower.md, Specs/money.md, Specs/hud.md.
     /// </summary>
     public sealed class BattleView : MonoBehaviour
     {
@@ -156,7 +156,10 @@ namespace RoboDefenders.Game
         // Specs/hud.md.
 
         /// <summary>How many times Play again has brought back a fresh level since the level was loaded.</summary>
-        public int Restarts => 0;
+        public int Restarts { get; private set; }
+
+        /// <summary>The battle the HUD reads its words from. Only for showing: change it through this view.</summary>
+        public Battle Battle => battle;
 
         /// <summary>
         /// The Start button: asks the battle to start its waves, as Enter does. Does nothing once they have started
@@ -164,6 +167,7 @@ namespace RoboDefenders.Game
         /// </summary>
         public void StartWaves()
         {
+            if (battle.StartWaves()) Show();
         }
 
         /// <summary>
@@ -173,6 +177,23 @@ namespace RoboDefenders.Game
         /// </summary>
         public void PlayAgain()
         {
+            if (!battle.Restart()) return;
+            Restarts++;
+            LastRefusal = null;
+            foreach (var view in towerViews)
+            {
+                view.Root.gameObject.SetActive(false);
+                Destroy(view.Root.gameObject);
+            }
+            towerViews.Clear();
+            foreach (var shot in shots)
+            {
+                shot.View.gameObject.SetActive(false);
+                Destroy(shot.View.gameObject);
+            }
+            shots.Clear();
+            // The battle has no enemies now, so this removes every UFO shown.
+            Show();
         }
 
         /// <summary>Sends one enemy from the spawn. Once the battle is won or lost it sends and shows nothing.</summary>

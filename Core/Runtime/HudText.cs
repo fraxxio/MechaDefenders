@@ -10,21 +10,55 @@ namespace RoboDefenders.Core
     public static class HudText
     {
         /// <summary>The goal's health of its starting health, such as "Health 7/10".</summary>
-        public static string Health(Battle battle) => throw new NotImplementedException();
+        public static string Health(Battle battle)
+        {
+            Check(battle);
+            return $"Health {battle.GoalHealth}/{battle.StartingGoalHealth}";
+        }
 
         /// <summary>The player's money, such as "Money 50".</summary>
-        public static string Money(Battle battle) => throw new NotImplementedException();
+        public static string Money(Battle battle)
+        {
+            Check(battle);
+            return $"Money {battle.Money}";
+        }
 
         /// <summary>The wave that started last of all waves, such as "Wave 2 of 3"; "Wave 0 of 3" before the start.</summary>
-        public static string Wave(Battle battle) => throw new NotImplementedException();
+        public static string Wave(Battle battle)
+        {
+            Check(battle);
+            return $"Wave {battle.Wave} of {battle.WaveCount}";
+        }
 
         /// <summary>"You won" once the battle is won, "You lost" once it is lost, and "" before.</summary>
-        public static string Outcome(Battle battle) => throw new NotImplementedException();
+        public static string Outcome(Battle battle)
+        {
+            Check(battle);
+            switch (battle.Phase)
+            {
+                case BattlePhase.Won: return "You won";
+                case BattlePhase.Lost: return "You lost";
+                default: return "";
+            }
+        }
 
         /// <summary>The health left of the starting health, such as "Health left: 7 of 10".</summary>
-        public static string HealthLeft(Battle battle) => throw new NotImplementedException();
+        public static string HealthLeft(Battle battle)
+        {
+            Check(battle);
+            return $"Health left: {battle.GoalHealth} of {battle.StartingGoalHealth}";
+        }
 
         /// <summary>How many enemies towers destroyed, such as "UFOs destroyed: 22".</summary>
-        public static string Destroyed(Battle battle) => throw new NotImplementedException();
+        public static string Destroyed(Battle battle)
+        {
+            Check(battle);
+            return $"UFOs destroyed: {battle.EnemiesDestroyed}";
+        }
+
+        private static void Check(Battle battle)
+        {
+            if (battle == null) throw new ArgumentNullException(nameof(battle));
+        }
     }
 }
