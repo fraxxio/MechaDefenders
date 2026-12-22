@@ -88,6 +88,13 @@ namespace RoboDefenders.Game
             Add("restarts", battle != null ? battle.Restarts : 0);
             Add("screen.width", playing ? Screen.width : 0);
             Add("screen.height", playing ? Screen.height : 0);
+            // Specs/build-tower.md. Read from what the screen shows. Outside Play mode: none and 0.
+            var highlight = playing ? GameObject.Find(BuildView.HighlightName) : null;
+            Add("build.cell", highlight != null ? $"{Mathf.RoundToInt(highlight.transform.position.x)},{Mathf.RoundToInt(highlight.transform.position.z)}" : "none");
+            Add("build.ok", highlight != null && Green(highlight) ? 1 : 0);
+            Add("build.button.shown", playing && Active(BuildView.ButtonName) ? 1 : 0);
+            Add("build.price", playing ? Shown(BuildView.PriceName) : "none");
+            Add("build.message", playing ? Shown(BuildView.MessageName) : "none");
             state = text.ToString().TrimEnd('\n');
             return true;
         }
@@ -112,6 +119,15 @@ namespace RoboDefenders.Game
             foreach (var t in Object.FindObjectsByType<RectTransform>(FindObjectsInactive.Exclude))
                 if (t.gameObject.name == name && t.gameObject.activeInHierarchy) return true;
             return false;
+        }
+
+        /// <summary>True if the object's first renderer has a material whose main colour is mostly green.</summary>
+        private static bool Green(GameObject o)
+        {
+            var renderer = o.GetComponentInChildren<Renderer>();
+            if (renderer == null || renderer.sharedMaterial == null) return false;
+            var c = renderer.sharedMaterial.color;
+            return c.g > c.r && c.g > c.b;
         }
 
         private static double Round(float f) => Math.Round(f, 3);

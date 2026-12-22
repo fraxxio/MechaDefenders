@@ -188,6 +188,18 @@ namespace RoboDefenders.Core
         /// <summary>How many placements this battle has refused.</summary>
         public int TowersRefused { get; private set; }
 
+        /// <summary>
+        /// What <see cref="PlaceTower"/> would return for this cell now, without placing, spending or counting
+        /// anything. Spec: Specs/build-tower.md.
+        /// </summary>
+        public TowerPlacement CanPlaceTower(Cell cell) => throw new NotImplementedException();
+
+        /// <summary>
+        /// Builds a tower on the character's <see cref="Player.BuildCell"/>, exactly as <see cref="PlaceTower"/> does
+        /// there. With no character, refuses as <see cref="TowerPlacement.OutsideLevel"/>. Spec: Specs/build-tower.md.
+        /// </summary>
+        public TowerPlacement BuildTower() => throw new NotImplementedException();
+
         /// <summary>How many enemies towers have destroyed. A destroyed enemy is no longer in <see cref="Enemies"/>.</summary>
         public int EnemiesDestroyed { get; private set; }
 

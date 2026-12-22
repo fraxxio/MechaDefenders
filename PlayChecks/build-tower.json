@@ -1,0 +1,23 @@
+{"checks": [
+  {"name": "E builds a tower on the highlighted cell for its price", "scene": "MainLevel", "steps": [
+    {"say": "Press E: a tower stands on the highlighted cell 6,4 and costs the 20 shown", "do": {"key": "E"}, "expect": {"towers": 1, "money": 30, "build.cell": "6,4", "build.ok": 0, "build.price": "Tower 20"}, "stays": ["towers.refused", "wave"], "picture": "A tower on 6,4 in front of the character; the highlight on it is red now; the price and the Build button on screen"},
+    {"say": "Press E again: refused, a tower stands there, and the message says so", "do": {"key": "E"}, "expect": {"towers.refused": 1, "build.message": "A tower already stands there"}, "stays": ["towers", "money"], "picture": "The message says a tower already stands there"}
+  ]},
+  {"name": "A refusal says why: the lane, the edge", "scene": "MainLevel", "steps": [
+    {"say": "Walk one cell up with W: the highlight moves onto the lane and shows red", "do": {"key": "W", "holdMs": 250}, "expect": {"build.cell": "6,5", "build.ok": 0}, "picture": "A red highlight on the lane in front of the character"},
+    {"say": "Press E: refused on the lane, nothing spent", "do": {"key": "E"}, "expect": {"towers.refused": 1, "build.message": "Can't build on the lane"}, "stays": ["towers", "money"], "picture": "The message says it can't build on the lane"},
+    {"say": "Wait 3 seconds: the message goes", "do": {"waitMs": 3000}, "expect": {"build.message": "none"}, "stays": ["towers.refused"]},
+    {"say": "Walk to the near edge with S, facing out of the level", "do": {"key": "S", "holdMs": 2000}, "expect": {"build.cell": "6,-1", "build.ok": 0}, "picture": "The highlight just beyond the edge of the level, red"},
+    {"say": "Press E: refused outside the level", "do": {"key": "E"}, "expect": {"towers.refused": 2, "build.message": "Can't build outside the level"}, "stays": ["towers", "money"], "picture": "The message says it can't build outside the level"}
+  ]},
+  {"name": "The Build button builds, and Enter doesn't press it again", "scene": "MainLevel", "steps": [
+    {"say": "Click the Build button: a tower stands on 6,4", "do": {"click": "BuildButton"}, "expect": {"towers": 1, "money": 30}, "stays": ["input.interactions", "towers.refused"], "picture": "A tower in front of the character, built with the button"},
+    {"say": "Press Enter: the waves start, and Build is not pressed again", "do": {"key": "Enter"}, "expect": {"wave": 1}, "stays": ["towers", "money", "towers.refused", "build.message"], "picture": "Wave 1 has started; still one tower"}
+  ]},
+  {"name": "A tower built while paused waits for the game to go on", "scene": "MainLevel", "steps": [
+    {"say": "Press Enter: the first UFO comes up the lane, near 6,4", "do": {"key": "Enter"}, "expect": {"wave": 1, "enemies.lead": {"min": 4.5}}, "withinMs": 4000, "stays": ["towers"]},
+    {"say": "Press P to pause", "do": {"key": "P"}, "expect": {"paused": 1}},
+    {"say": "Press E: a tower stands on 6,4 while paused, with a UFO in reach, and doesn't fire", "do": {"key": "E"}, "expect": {"towers": 1, "money": 30}, "stays": ["shots", "time.game"], "picture": "Paused: the new tower beside the lane, no shot"},
+    {"say": "Press P again: the tower fires", "do": {"key": "P"}, "expect": {"paused": 0, "shots": {"rises": 1}}, "picture": "The game goes on and the tower shoots"}
+  ]}
+]}

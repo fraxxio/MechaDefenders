@@ -16,6 +16,15 @@ namespace RoboDefenders.Core
             return $"Health {battle.GoalHealth}/{battle.StartingGoalHealth}";
         }
 
+        /// <summary>The price of a tower, such as "Tower 20" (<see cref="Battle.TowerCost"/>). Spec: Specs/build-tower.md.</summary>
+        public static string Price(Battle battle) => throw new NotImplementedException();
+
+        /// <summary>
+        /// Why a tower was not built, as a short message, or "" for <see cref="TowerPlacement.Placed"/>.
+        /// Spec: Specs/build-tower.md.
+        /// </summary>
+        public static string Refusal(Battle battle, TowerPlacement placement) => throw new NotImplementedException();
+
         /// <summary>The player's money, such as "Money 50".</summary>
         public static string Money(Battle battle)
         {

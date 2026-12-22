@@ -36,6 +36,12 @@ namespace RoboDefenders.Game
         public float CameraDistance => cameraDistance;
         public float CameraFollowTime => cameraFollowTime;
 
+        /// <summary>
+        /// One line for each number the game can't use, naming it as the Inspector does (such as "Camera Pitch") and
+        /// saying which value is used instead. Empty when every number can be used. Spec: Specs/build-tower.md.
+        /// </summary>
+        public System.Collections.Generic.IReadOnlyList<string> Problems() => throw new System.NotImplementedException();
+
         /// <summary>The movement numbers as Core takes them.</summary>
         public PlayerSettings ToPlayerSettings() => new PlayerSettings
         {

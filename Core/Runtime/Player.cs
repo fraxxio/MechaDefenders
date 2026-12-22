@@ -103,6 +103,13 @@ namespace RoboDefenders.Core
         /// <summary>The radius of its round body, in cells, copied from its settings.</summary>
         public float Radius { get; }
 
+        /// <summary>
+        /// The cell a tower would be built on: in front of it, along its facing rounded to the nearest of the four
+        /// directions (exactly halfway goes clockwise), the first cell from <see cref="Cell"/> its body doesn't cover.
+        /// It may lie outside the level. Spec: Specs/build-tower.md.
+        /// </summary>
+        public Cell BuildCell => throw new NotImplementedException();
+
         /// <summary>True if its body overlaps this cell's square by more than touching it.</summary>
         public bool Covers(Cell cell)
         {

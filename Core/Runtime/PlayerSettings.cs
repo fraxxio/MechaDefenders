@@ -1,3 +1,6 @@
+using System;
+using System.Collections.Generic;
+
 namespace RoboDefenders.Core
 {
     /// <summary>
@@ -40,5 +43,12 @@ namespace RoboDefenders.Core
 
         /// <summary>The radius of the character's round body, in cells. Refused: 0 or less, or 0.5 or more.</summary>
         public float Radius { get; set; } = DefaultRadius;
+
+        /// <summary>
+        /// A new copy in which every number a battle would refuse is replaced by its default; the others are kept.
+        /// <paramref name="problems"/> has one line for each number replaced, naming the member (such as "Radius"),
+        /// the value given and the value used. Spec: Specs/build-tower.md.
+        /// </summary>
+        public PlayerSettings Usable(out IReadOnlyList<string> problems) => throw new NotImplementedException();
     }
 }
