@@ -9,6 +9,7 @@ namespace RoboDefenders.Core.Tests
     public class EnemyWalkTests
     {
         private const float Near = 0.001f;
+        private const float Speed = 2f; // the default speed; the settings' defaults are tested in BattleSettingsTests
         private static readonly float Corner = (float)(1 - Math.PI / 4); // what rounding one corner saves
 
         // An L: 0,0 1,0 2,0 (corner) 2,1 2,2. Walks right, then up.
@@ -17,30 +18,40 @@ namespace RoboDefenders.Core.Tests
         // 2,0 2,1 2,2 (corner) 1,2 0,2. Walks up, then left.
         private static Lane UpThenLeft() => new Lane(new Cell(2, 0), new Cell(2, 2), new Cell(0, 2));
 
+        private static Enemy Walker(Lane lane) => new Enemy(lane, Speed);
+
         [Test]
         public void ANewEnemyStandsOnTheSpawnFacingTheFirstLeg()
         {
-            var enemy = new Enemy(Level.Main.Lane);
+            var enemy = Walker(Level.Main.Lane);
             Assert.That(enemy.X, Is.EqualTo(3f).Within(Near));
             Assert.That(enemy.Y, Is.EqualTo(2f).Within(Near));
             Assert.That(enemy.Heading, Is.EqualTo(0f).Within(Near), "the main lane starts upwards");
             Assert.That(enemy.Walked, Is.EqualTo(0f));
+            Assert.That(enemy.Speed, Is.EqualTo(Speed));
             Assert.That(enemy.ReachedGoal, Is.False);
 
-            var left = new Enemy(new Lane(new Cell(4, 1), new Cell(0, 1)));
+            var left = Walker(new Lane(new Cell(4, 1), new Cell(0, 1)));
             Assert.That(left.Heading, Is.EqualTo(270f).Within(Near), "a lane that starts leftwards");
-            var down = new Enemy(new Lane(new Cell(1, 4), new Cell(1, 0)));
+            var down = Walker(new Lane(new Cell(1, 4), new Cell(1, 0)));
             Assert.That(down.Heading, Is.EqualTo(180f).Within(Near), "a lane that starts downwards");
-            var right = new Enemy(new Lane(new Cell(0, 1), new Cell(4, 1)));
+            var right = Walker(new Lane(new Cell(0, 1), new Cell(4, 1)));
             Assert.That(right.Heading, Is.EqualTo(90f).Within(Near), "a lane that starts rightwards");
         }
 
         [Test]
-        public void OnAStraightLegTheEnemyWalksTwoCellsPerSecondAlongTheCentres()
+        public void AnEnemyWithoutALaneOrWithoutSpeedIsRefused()
         {
-            var enemy = new Enemy(new Lane(new Cell(0, 3), new Cell(6, 3)));
+            Assert.Throws<ArgumentNullException>(() => new Enemy(null, Speed));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new Enemy(RightThenUp(), 0f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new Enemy(RightThenUp(), -1f));
+        }
+
+        [Test]
+        public void OnAStraightLegTheEnemyWalksAtItsSpeedAlongTheCentres()
+        {
+            var enemy = Walker(new Lane(new Cell(0, 3), new Cell(6, 3)));
             enemy.Advance(0.25f);
-            Assert.That(Enemy.Speed, Is.EqualTo(2f));
             Assert.That(enemy.X, Is.EqualTo(0.5f).Within(Near));
             Assert.That(enemy.Y, Is.EqualTo(3f).Within(Near));
             Assert.That(enemy.Walked, Is.EqualTo(0.5f).Within(Near));
@@ -49,12 +60,18 @@ namespace RoboDefenders.Core.Tests
             Assert.That(enemy.Y, Is.EqualTo(3f).Within(Near));
             Assert.That(enemy.Heading, Is.EqualTo(90f).Within(Near));
             Assert.That(enemy.ReachedGoal, Is.False);
+
+            var slow = new Enemy(new Lane(new Cell(0, 3), new Cell(6, 3)), 0.5f);
+            slow.Advance(3f);
+            Assert.That(slow.Speed, Is.EqualTo(0.5f));
+            Assert.That(slow.X, Is.EqualTo(1.5f).Within(Near), "half a cell per second for 3 s");
+            Assert.That(slow.Walked, Is.EqualTo(1.5f).Within(Near));
         }
 
         [Test]
         public void NoTimeMeansNoStep()
         {
-            var enemy = new Enemy(RightThenUp());
+            var enemy = Walker(RightThenUp());
             enemy.Advance(0.5f);
             enemy.Advance(0f);
             Assert.That(enemy.X, Is.EqualTo(1f).Within(Near));
@@ -64,7 +81,7 @@ namespace RoboDefenders.Core.Tests
         [Test]
         public void NegativeTimeIsRefusedAndChangesNothing()
         {
-            var enemy = new Enemy(RightThenUp());
+            var enemy = Walker(RightThenUp());
             enemy.Advance(0.5f);
             Assert.Throws<ArgumentOutOfRangeException>(() => enemy.Advance(-0.1f));
             Assert.That(enemy.X, Is.EqualTo(1f).Within(Near));
@@ -76,24 +93,24 @@ namespace RoboDefenders.Core.Tests
         public void ACornerIsAQuarterCircleThroughTheCornerCell()
         {
             var lane = RightThenUp();
-            var enemy = new Enemy(lane);
+            var enemy = Walker(lane);
             Assert.That(enemy.PathLength, Is.EqualTo(4 - Corner).Within(Near), "4 steps, one corner rounded");
 
             // The curve starts at the middle of the corner cell's left edge...
-            enemy.Advance(1.5f / Enemy.Speed);
+            enemy.Advance(1.5f / Speed);
             Assert.That(enemy.X, Is.EqualTo(1.5f).Within(Near));
             Assert.That(enemy.Y, Is.EqualTo(0f).Within(Near));
             Assert.That(enemy.Heading, Is.EqualTo(90f).Within(Near));
 
             // ...is halfway round after an eighth of a circle of radius 0.5, around the inner corner 1.5,0.5...
-            enemy.Advance((float)(Math.PI / 8) / Enemy.Speed);
+            enemy.Advance((float)(Math.PI / 8) / Speed);
             var h = (float)(0.5 * Math.Sqrt(0.5));
             Assert.That(enemy.X, Is.EqualTo(1.5f + h).Within(Near));
             Assert.That(enemy.Y, Is.EqualTo(0.5f - h).Within(Near));
             Assert.That(enemy.Heading, Is.EqualTo(45f).Within(0.01f), "halfway between right and up");
 
             // ...and ends at the middle of its top edge, facing up. The enemy never stands on the corner's centre.
-            enemy.Advance((float)(Math.PI / 8) / Enemy.Speed);
+            enemy.Advance((float)(Math.PI / 8) / Speed);
             Assert.That(enemy.X, Is.EqualTo(2f).Within(Near));
             Assert.That(enemy.Y, Is.EqualTo(0.5f).Within(Near));
             Assert.That(enemy.Heading, Is.EqualTo(0f).Within(0.01f).Or.EqualTo(360f).Within(0.01f));
@@ -104,13 +121,13 @@ namespace RoboDefenders.Core.Tests
         public void ATurnTheOtherWayTurnsThroughTheShortSide()
         {
             // Up (0) then left (270): it turns through 315, not through 90 and 180.
-            var enemy = new Enemy(UpThenLeft());
-            enemy.Advance((1.5f + (float)(Math.PI / 8)) / Enemy.Speed);
+            var enemy = Walker(UpThenLeft());
+            enemy.Advance((1.5f + (float)(Math.PI / 8)) / Speed);
             var h = (float)(0.5 * Math.Sqrt(0.5));
             Assert.That(enemy.X, Is.EqualTo(1.5f + h).Within(Near));
             Assert.That(enemy.Y, Is.EqualTo(1.5f + h).Within(Near));
             Assert.That(enemy.Heading, Is.EqualTo(315f).Within(0.01f));
-            enemy.Advance((float)(Math.PI / 8) / Enemy.Speed);
+            enemy.Advance((float)(Math.PI / 8) / Speed);
             Assert.That(enemy.X, Is.EqualTo(1.5f).Within(Near));
             Assert.That(enemy.Y, Is.EqualTo(2f).Within(Near));
             Assert.That(enemy.Heading, Is.EqualTo(270f).Within(0.01f));
@@ -120,13 +137,13 @@ namespace RoboDefenders.Core.Tests
         public void TwoCornersSideBySideJoinWithoutAStraightBetweenThem()
         {
             // A U: 0,0 1,0 2,0 (corner) 2,1 (corner) 1,1 0,1. 5 steps, two corners rounded.
-            var enemy = new Enemy(new Lane(new Cell(0, 0), new Cell(2, 0), new Cell(2, 1), new Cell(0, 1)));
+            var enemy = Walker(new Lane(new Cell(0, 0), new Cell(2, 0), new Cell(2, 1), new Cell(0, 1)));
             Assert.That(enemy.PathLength, Is.EqualTo(5 - 2 * Corner).Within(Near));
-            enemy.Advance((1.5f + (float)(Math.PI / 4)) / Enemy.Speed);
+            enemy.Advance((1.5f + (float)(Math.PI / 4)) / Speed);
             Assert.That(enemy.X, Is.EqualTo(2f).Within(Near), "between the two corner cells");
             Assert.That(enemy.Y, Is.EqualTo(0.5f).Within(Near));
             Assert.That(enemy.Heading, Is.EqualTo(0f).Within(0.01f).Or.EqualTo(360f).Within(0.01f));
-            enemy.Advance((float)(Math.PI / 4) / Enemy.Speed);
+            enemy.Advance((float)(Math.PI / 4) / Speed);
             Assert.That(enemy.X, Is.EqualTo(1.5f).Within(Near));
             Assert.That(enemy.Y, Is.EqualTo(1f).Within(Near));
             Assert.That(enemy.Heading, Is.EqualTo(270f).Within(0.01f));
@@ -135,7 +152,7 @@ namespace RoboDefenders.Core.Tests
         [Test]
         public void TheMainPathIsAbout31AndAHalfCellsAndTakesAbout15And3QuarterSeconds()
         {
-            var enemy = new Enemy(Level.Main.Lane);
+            var enemy = Walker(Level.Main.Lane);
             var length = 33 - 7 * Corner; // 34 cells, 7 corners
             Assert.That(enemy.PathLength, Is.EqualTo(length).Within(Near));
             Assert.That(length, Is.EqualTo(31.498f).Within(Near));
@@ -150,7 +167,7 @@ namespace RoboDefenders.Core.Tests
         [Test]
         public void AtTheGoalTheEnemyStandsOnItsCentreAndGoesNoFurther()
         {
-            var enemy = new Enemy(Level.Main.Lane);
+            var enemy = Walker(Level.Main.Lane);
             enemy.Advance(100f);
             Assert.That(enemy.ReachedGoal, Is.True);
             Assert.That(enemy.X, Is.EqualTo(2f).Within(Near));
@@ -166,7 +183,7 @@ namespace RoboDefenders.Core.Tests
         [Test]
         public void TheShortestLaneIsOneCellAndHalfASecond()
         {
-            var enemy = new Enemy(new Lane(new Cell(5, 5), new Cell(5, 4)));
+            var enemy = Walker(new Lane(new Cell(5, 5), new Cell(5, 4)));
             Assert.That(enemy.PathLength, Is.EqualTo(1f).Within(Near));
             Assert.That(enemy.Heading, Is.EqualTo(180f).Within(Near));
             enemy.Advance(0.49f);
@@ -179,9 +196,9 @@ namespace RoboDefenders.Core.Tests
         [Test]
         public void ManySmallStepsEndWhereOneBigStepEnds()
         {
-            var big = new Enemy(Level.Main.Lane);
-            var small = new Enemy(Level.Main.Lane);
-            var odd = new Enemy(Level.Main.Lane);
+            var big = Walker(Level.Main.Lane);
+            var small = Walker(Level.Main.Lane);
+            var odd = Walker(Level.Main.Lane);
             big.Advance(10f);
             for (var i = 0; i < 1000; i++) small.Advance(0.01f);
             foreach (var dt in new[] { 0.7f, 3.3f, 0.016f, 2.984f, 3f }) odd.Advance(dt);
@@ -199,7 +216,7 @@ namespace RoboDefenders.Core.Tests
         public void TheEnemyMovesAndTurnsSmoothlyAndStaysOnTheLane()
         {
             var lane = Level.Main.Lane;
-            var enemy = new Enemy(lane);
+            var enemy = Walker(lane);
             const float dt = 0.01f;
             float x = enemy.X, y = enemy.Y, heading = enemy.Heading;
             var steps = 0;
@@ -208,7 +225,7 @@ namespace RoboDefenders.Core.Tests
                 Assert.That(steps++, Is.LessThan(2000), "the enemy never arrives");
                 enemy.Advance(dt);
                 var moved = Math.Sqrt((enemy.X - x) * (enemy.X - x) + (enemy.Y - y) * (enemy.Y - y));
-                Assert.That(moved, Is.LessThanOrEqualTo(Enemy.Speed * dt + Near), $"a jump at {x},{y}");
+                Assert.That(moved, Is.LessThanOrEqualTo(Speed * dt + Near), $"a jump at {x},{y}");
                 Assert.That(moved, Is.GreaterThan(0.0), $"stuck at {x},{y}");
                 var turn = Math.Abs(enemy.Heading - heading);
                 turn = Math.Min(turn, 360 - turn);

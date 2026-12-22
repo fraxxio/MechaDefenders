@@ -11,11 +11,16 @@ namespace RoboDefenders.Core
     /// </remarks>
     public sealed class Enemy
     {
-        /// <summary>How fast an enemy walks along its path, in cells per second.</summary>
-        public const float Speed = 2f;
+        /// <summary>
+        /// A new enemy standing on the centre of the lane's spawn, facing along the first leg, that walks at
+        /// <paramref name="speed"/> cells per second (a battle passes its <see cref="BattleSettings.EnemySpeed"/>).
+        /// A null lane throws <see cref="ArgumentNullException"/>; a speed of 0 or less throws
+        /// <see cref="ArgumentOutOfRangeException"/>.
+        /// </summary>
+        public Enemy(Lane lane, float speed) => throw new NotImplementedException();
 
-        /// <summary>A new enemy standing on the centre of the lane's spawn, facing along the first leg.</summary>
-        public Enemy(Lane lane) => throw new NotImplementedException();
+        /// <summary>How fast this enemy walks along its path, in cells per second.</summary>
+        public float Speed => throw new NotImplementedException();
 
         /// <summary>Where the enemy is, in cells, along Core's X.</summary>
         public float X => throw new NotImplementedException();
@@ -36,7 +41,7 @@ namespace RoboDefenders.Core
         public bool ReachedGoal => throw new NotImplementedException();
 
         /// <summary>
-        /// Walks on for this many seconds of game time, at <see cref="Speed"/>, never past the goal.
+        /// Walks on for this many seconds of game time, at its <see cref="Speed"/>, never past the goal.
         /// Negative time throws <see cref="ArgumentOutOfRangeException"/> and changes nothing.
         /// </summary>
         public void Advance(float seconds) => throw new NotImplementedException();

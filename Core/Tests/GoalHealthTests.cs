@@ -13,9 +13,9 @@ namespace RoboDefenders.Core.Tests
         [Test]
         public void ABattleStartsWithTenHealthAndNoEnemies()
         {
-            Assert.That(Battle.StartingGoalHealth, Is.EqualTo(10));
             var battle = new Battle(Level.Main.Lane);
             Assert.That(battle.Lane, Is.SameAs(Level.Main.Lane));
+            Assert.That(battle.StartingGoalHealth, Is.EqualTo(10));
             Assert.That(battle.GoalHealth, Is.EqualTo(10));
             Assert.That(battle.Enemies, Is.Empty);
             Assert.That(battle.EnemiesArrived, Is.EqualTo(0));
