@@ -32,6 +32,13 @@ namespace RoboDefenders.Core
 
         public bool Contains(Cell c) => set.Contains(c);
 
+        /// <summary>
+        /// How many steps an enemy on this lane cell still has to walk to the goal, along the lane:
+        /// 0 on the goal, one more for each cell before it. Throws ArgumentException for a cell off the lane.
+        /// Spec: Specs/lane-distance.md.
+        /// </summary>
+        public int StepsToGoal(Cell c) => throw new NotImplementedException();
+
         /// <summary>The direction from one cell to another in the same row or column.</summary>
         public static Direction Towards(Cell from, Cell to)
         {
