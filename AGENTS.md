@@ -12,10 +12,13 @@ A tower defence game in Unity 6.7 (URP, Input System). Enemies follow a lane to 
 | `Assets/Game/Runtime/` | Views, input, physics and UI. They show what Core decides and hold no rules. |
 | `Assets/Game/Editor/` | The level builder and the project's commands. |
 | `Assets/Game/Tests/EditMode/`, `.../PlayMode/` | Tests of the scene and of the running game. |
+| `Specs/` | One spec per feature, approved by the owner. |
+| `PlayChecks/` | One JSON file per feature: input the studio sends to the running game, and the state that has to follow. |
 | `Assets/Scenes/MainLevel.unity` | The level. Its tiles are laid from `Level.Main` in Core. |
 | `Assets/Prefabs/`, `Assets/Third party/` | Prefabs, and the Kenney tower defence art (use `Models/FBX format/`). |
 
 - Put a rule in Core first, with a test, then the view that shows it.
+- A rule that takes time advances in Core by the seconds it is given, and a view passes it `Time.deltaTime`. So `dotnet test` can play a whole game without waiting, and a pause or a faster clock needs no rule of its own.
 - One cell of the level is one unit: `LevelView.ToWorld()` turns a Core cell into a world position.
 - After a change to `Level.Main`, rebuild the scene: `unity command script eval --code 'RoboDefenders.Editor.LevelBuilder.RebuildMainLevel()'`. It replaces everything below the `Level` object, so put other things elsewhere in the scene.
 - Player actions are in `Assets/InputSystem_Actions.inputactions` (map `Player`) and are read in `GameInput`.
@@ -33,7 +36,7 @@ Code given to you may break these limits. Read the compile errors and fix the co
 ## What you may not edit
 
 - `AGENTS.md`, `CLAUDE.md`, `.agents/`, `.claude/`
-- Specs and tests that your task calls locked, and the tests of earlier features
+- Specs, tests and play checks that your task calls locked, and those of earlier features
 - `Packages/`, `ProjectSettings/` and `Assets/Third party/`, unless your task says so
 
 No backups are needed: the studio keeps the branch and makes the commits, and git doesn't work in the sandbox you run in. This replaces the restore point that the `unity-pipeline` skill asks for. Put scratch files in `AgentScripts/`, never in `Assets/`.
@@ -63,6 +66,8 @@ If only assets changed, there is no compile and no new `id`: go on to step 4. Be
 | Errors in the Console | `unity command console get --level error` |
 
 All of them must pass, with no new errors in the Console, before you finish.
+
+The studio also plays every file in `PlayChecks/`, those of earlier features included. To try a step yourself, start Play mode, read `game state`, send the step's key, click or command, and read `game state` again. So a change must not make an earlier check fail, for example by moving what it clicks or by starting something without being asked.
 
 ## Commands of this project
 
