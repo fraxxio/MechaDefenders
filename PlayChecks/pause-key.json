@@ -1,0 +1,11 @@
+{"checks": [
+  {"name": "P pauses the level", "scene": "MainLevel", "steps": [
+    {"say": "Pause with P", "do": {"key": "P"}, "expect": {"paused": 1}, "picture": "PAUSED stands in large letters in the middle of the screen"},
+    {"say": "Wait a moment: real time goes on, game time stands still", "do": {"waitMs": 1500}, "expect": {"time.real": {"rises": 1}}, "stays": ["paused", "time.game"], "picture": "Still paused, still PAUSED in the middle"}
+  ]},
+  {"name": "P again lets the level go on", "scene": "MainLevel", "steps": [
+    {"say": "Pause with P", "do": {"key": "P"}, "expect": {"paused": 1}},
+    {"say": "Press P again to go on", "do": {"key": "P"}, "expect": {"paused": 0}, "picture": "The level runs again and PAUSED is gone"},
+    {"say": "Wait a moment: game time runs again", "do": {"waitMs": 1500}, "expect": {"time.game": {"rises": 1}}, "stays": ["paused"]}
+  ]}
+]}

@@ -39,6 +39,11 @@ namespace RoboDefenders.Game
             Add("input.move.x", Round(input ? input.Move.x : 0f));
             Add("input.move.y", Round(input ? input.Move.y : 0f));
             Add("input.interactions", input ? input.Interactions : 0);
+            var pause = Object.FindAnyObjectByType<PauseController>();
+            Add("paused", pause != null && pause.IsPaused ? 1 : 0);
+            // Game time stands still while paused; real time goes on. Seconds since Play mode started.
+            Add("time.game", Application.isPlaying ? Round(Time.time) : 0);
+            Add("time.real", Application.isPlaying ? Round(Time.unscaledTime) : 0);
             state = text.ToString().TrimEnd('\n');
             return true;
         }
