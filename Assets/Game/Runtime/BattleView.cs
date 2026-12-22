@@ -37,7 +37,26 @@ namespace RoboDefenders.Game
         [SerializeField] private Color shotColor = new Color(1f, 0.9f, 0.3f, 1f);
         [SerializeField, Range(0.01f, 0.2f)] private float shotWidth = 0.06f;
 
-        private readonly Battle battle = Battle.ForLevel(Level.Main, new BattleSettings());
+        private Battle made;
+
+        /// <summary>
+        /// The battle, made on first use from Level.Main, with the character's numbers from the PlayerView's
+        /// MoveSettings asset (Specs/move.md), or Core's defaults if the scene has none.
+        /// </summary>
+        private Battle battle
+        {
+            get
+            {
+                if (made != null) return made;
+                var playerView = FindAnyObjectByType<PlayerView>(FindObjectsInactive.Include);
+                var moves = playerView != null && playerView.Settings != null ? playerView.Settings.ToPlayerSettings() : new PlayerSettings();
+                made = Battle.ForLevel(Level.Main, new BattleSettings(), moves);
+                return made;
+            }
+        }
+
+        /// <summary>The character of this battle. Spec: Specs/move.md.</summary>
+        public Player Player => battle.Player;
         private readonly List<TowerView> towerViews = new List<TowerView>();
         private readonly List<Shot> shots = new List<Shot>();
         private Material shotMaterial;

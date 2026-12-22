@@ -65,13 +65,14 @@ namespace RoboDefenders.Game
             // Specs/money.md. Outside Play mode it is 0.
             Add("money", battle != null ? battle.Money : 0);
             // Specs/move.md. In cells and degrees, 3 decimals. Outside Play mode all are 0.
-            // Stub: not built yet, so always 0.
-            Add("player.x", 0);
-            Add("player.y", 0);
-            Add("player.facing", 0);
-            Add("player.speed", 0);
-            Add("camera.focus.x", 0);
-            Add("camera.focus.y", 0);
+            var player = battle != null ? battle.Player : null;
+            Add("player.x", player != null ? Round(player.X) : 0);
+            Add("player.y", player != null ? Round(player.Y) : 0);
+            Add("player.facing", player != null ? Round(player.Facing) % 360 : 0);
+            Add("player.speed", player != null ? Round(player.Speed) : 0);
+            var follow = Application.isPlaying ? Object.FindAnyObjectByType<FollowCamera>() : null;
+            Add("camera.focus.x", follow != null ? Round(follow.Focus.x) : 0);
+            Add("camera.focus.y", follow != null ? Round(follow.Focus.y) : 0);
             state = text.ToString().TrimEnd('\n');
             return true;
         }

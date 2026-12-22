@@ -1,4 +1,3 @@
-using System;
 using RoboDefenders.Core;
 using UnityEngine;
 
@@ -38,6 +37,13 @@ namespace RoboDefenders.Game
         public float CameraFollowTime => cameraFollowTime;
 
         /// <summary>The movement numbers as Core takes them.</summary>
-        public PlayerSettings ToPlayerSettings() => throw new NotImplementedException();
+        public PlayerSettings ToPlayerSettings() => new PlayerSettings
+        {
+            Speed = speed,
+            SpeedUpTime = speedUpTime,
+            SlowDownTime = slowDownTime,
+            TurnSpeed = turnSpeed,
+            Radius = radius,
+        };
     }
 }

@@ -141,11 +141,7 @@ namespace RoboDefenders.Core
         /// interval of 0 or less or not finite, a damage below 1 or an enemy health below 1 with
         /// <see cref="ArgumentOutOfRangeException"/>.
         /// </summary>
-        public static Battle ForLevel(Level level, BattleSettings settings)
-        {
-            if (level == null) throw new ArgumentNullException(nameof(level));
-            return new Battle(level.Lane, settings) { Level = level };
-        }
+        public static Battle ForLevel(Level level, BattleSettings settings) => ForLevel(level, settings, new PlayerSettings());
 
         // The character. Spec: Specs/move.md.
 
@@ -156,14 +152,20 @@ namespace RoboDefenders.Core
         /// or less or of 0.5 or more with <see cref="ArgumentOutOfRangeException"/>.
         /// </summary>
         public static Battle ForLevel(Level level, BattleSettings settings, PlayerSettings playerSettings)
-            => throw new NotImplementedException();
+        {
+            if (level == null) throw new ArgumentNullException(nameof(level));
+            RoboDefenders.Core.Player.Check(playerSettings);
+            var battle = new Battle(level.Lane, settings) { Level = level };
+            battle.Player = new Player(battle, level, playerSettings);
+            return battle;
+        }
 
         /// <summary>
         /// The character, standing on <see cref="RoboDefenders.Core.Level.PlayerStart"/> when the battle is made;
         /// null for a battle made with a lane alone. Towers block it, and no tower can be placed on a cell its body
         /// covers (<see cref="TowerPlacement.OnPlayer"/>).
         /// </summary>
-        public Player Player => throw new NotImplementedException();
+        public Player Player { get; private set; }
 
         /// <summary>The level this battle was made with; null for a battle made with a lane alone.</summary>
         public Level Level { get; private set; }
@@ -214,6 +216,8 @@ namespace RoboDefenders.Core
             if (Lane.Contains(cell)) return TowerPlacement.OnLane;
             foreach (var tower in towers)
                 if (tower.Cell == cell) return TowerPlacement.OnTower;
+            // So that a tower never traps the character. Spec: Specs/move.md.
+            if (Player != null && Player.Covers(cell)) return TowerPlacement.OnPlayer;
             // Only a tower that would otherwise stand is refused for money.
             if (Money < TowerCost) return TowerPlacement.NotEnoughMoney;
             return TowerPlacement.Placed;

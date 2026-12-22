@@ -118,7 +118,7 @@ namespace RoboDefenders.Editor
         /// the reason, and a warning that says why in words. Specs/money.md: a tower costs money, and one refused
         /// for money (NotEnoughMoney) is reported like the other refusals.
         /// </summary>
-        [CliCommand(Group, "place_tower", "Place a tower on a free cell of the level (not on the lane, not on another tower), if the player has the money it costs. Play mode only.")]
+        [CliCommand(Group, "place_tower", "Place a tower on a free cell of the level (not on the lane, not on another tower, not where the character stands), if the player has the money it costs. Play mode only.")]
         internal static ExitCode PlaceTower(CommandContext cmd,
             [CliArg("x", "The cell's column, from 0 at the left", Required = true)] int x,
             [CliArg("y", "The cell's row, from 0 at the bottom", Required = true)] int y)
@@ -167,6 +167,7 @@ namespace RoboDefenders.Editor
             TowerPlacement.OnLane => $"No tower placed: {cell} is on the lane.",
             TowerPlacement.OnTower => $"No tower placed: a tower already stands on {cell}.",
             TowerPlacement.BattleOver => $"No tower placed on {cell}: the battle is over. Load the level again to restart.",
+            TowerPlacement.OnPlayer => $"No tower placed: the character stands on {cell}.",
             TowerPlacement.NotEnoughMoney => $"No tower placed on {cell}: it costs {view.TowerCost} and you have {view.Money}.",
             _ => $"No tower placed on {cell}: {refusal}.",
         };
