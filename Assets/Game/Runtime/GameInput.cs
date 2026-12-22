@@ -9,6 +9,7 @@ namespace RoboDefenders.Game
         private InputAction move;
         private InputAction interact;
         private InputAction pause;
+        private InputAction startWaves;
 
         /// <summary>Right is +X, up is +Y; length at most 1.</summary>
         public Vector2 Move { get; private set; }
@@ -21,15 +22,16 @@ namespace RoboDefenders.Game
 
         /// <summary>
         /// How often StartWaves (Enter) was pressed since the scene started, also when it did nothing. Holding the key
-        /// counts once. Stub of Specs/waves.md: the builder adds the action "Player/StartWaves" and reads it here.
+        /// counts once. Read from the action "Player/StartWaves". Spec: Specs/waves.md.
         /// </summary>
-        public int StartPresses => 0;
+        public int StartPresses { get; private set; }
 
         private void Awake()
         {
             move = InputSystem.actions.FindAction("Player/Move", throwIfNotFound: true);
             interact = InputSystem.actions.FindAction("Player/Interact", throwIfNotFound: true);
             pause = InputSystem.actions.FindAction("Player/Pause", throwIfNotFound: true);
+            startWaves = InputSystem.actions.FindAction("Player/StartWaves", throwIfNotFound: true);
         }
 
         private void Update()
@@ -37,6 +39,7 @@ namespace RoboDefenders.Game
             Move = move.ReadValue<Vector2>();
             if (interact.WasPressedThisFrame()) Interactions++;
             if (pause.WasPressedThisFrame()) PausePresses++;
+            if (startWaves.WasPressedThisFrame()) StartPresses++;
         }
     }
 }

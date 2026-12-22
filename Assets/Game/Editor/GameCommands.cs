@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using RoboDefenders.Core;
 using RoboDefenders.Game;
 using Unity.Pipeline.Commands;
 using UnityEditor;
@@ -91,6 +92,12 @@ namespace RoboDefenders.Editor
                 return ExitCode.Failed;
             }
             var view = views[0];
+            // Specs/waves.md: nothing comes after the battle is won or lost.
+            if (view.Phase == BattlePhase.Won || view.Phase == BattlePhase.Lost)
+            {
+                cmd.Log.Error($"The battle is {view.Phase.ToString().ToLowerInvariant()}: no enemy can be sent any more. Load the level again to restart.");
+                return ExitCode.Failed;
+            }
             var before = view.EnemiesOnLane;
             var shownBefore = CountEnemyObjects();
             view.SendEnemy();

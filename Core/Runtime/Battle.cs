@@ -4,11 +4,25 @@ using System.Collections.Generic;
 namespace RoboDefenders.Core
 {
     /// <summary>
-    /// The enemies on a lane and the health of its goal. Spec: Specs/enemy-walk.md.
+    /// The enemies on a lane, the health of its goal, the waves that bring enemies, and whether the battle is won
+    /// or lost. Specs: Specs/enemy-walk.md, Specs/waves.md.
     /// </summary>
     public sealed class Battle
     {
+        /// <summary>A timer this close to 0 has run out: it absorbs the rounding of adding up steps of time.</summary>
+        private const double Moment = 1e-9;
+
         private readonly List<Enemy> enemies = new List<Enemy>();
+        private readonly int[] waveSizes;
+
+        /// <summary>True from the start of a wave until all its enemies have come and the lane is empty.</summary>
+        private bool inWave;
+        /// <summary>How many enemies of the current wave have come.</summary>
+        private int spawned;
+        /// <summary>Seconds until the next enemy of the current wave comes.</summary>
+        private double spawnLeft;
+        /// <summary>Seconds of the break left, when not <see cref="inWave"/> and running.</summary>
+        private double breakLeft;
 
         /// <summary>A battle on this lane with the default <see cref="BattleSettings"/>.</summary>
         public Battle(Lane lane) : this(lane, new BattleSettings())
@@ -16,9 +30,12 @@ namespace RoboDefenders.Core
         }
 
         /// <summary>
-        /// A battle on this lane with these numbers: full goal health, no enemies. It keeps the numbers it is made with.
-        /// A null lane or settings throws <see cref="ArgumentNullException"/>; an enemy speed of 0 or less, a starting
-        /// health below 1 or a cost below 0 throws <see cref="ArgumentOutOfRangeException"/>.
+        /// A battle on this lane with these numbers: full goal health, no enemies, waiting for
+        /// <see cref="StartWaves"/>. It keeps the numbers it is made with.
+        /// A null lane, settings or wave sizes throws <see cref="ArgumentNullException"/>; an enemy speed of 0 or
+        /// less, a starting health below 1, a cost below 0, no waves, a wave of fewer than 1 enemy, a spawn interval
+        /// of 0 or less, a break below 0, or a speed, interval or break that isn't finite throws
+        /// <see cref="ArgumentOutOfRangeException"/>.
         /// </summary>
         public Battle(Lane lane, BattleSettings settings)
         {
@@ -30,10 +47,24 @@ namespace RoboDefenders.Core
                 throw new ArgumentOutOfRangeException(nameof(settings), settings.StartingGoalHealth, "the goal's starting health must be at least 1");
             if (settings.HealthCostPerEnemy < 0)
                 throw new ArgumentOutOfRangeException(nameof(settings), settings.HealthCostPerEnemy, "the health cost per enemy can't be below 0");
+            if (settings.WaveSizes == null)
+                throw new ArgumentNullException(nameof(settings), "the wave sizes are missing");
+            if (settings.WaveSizes.Length == 0)
+                throw new ArgumentOutOfRangeException(nameof(settings), 0, "a battle needs at least one wave");
+            foreach (var size in settings.WaveSizes)
+                if (size < 1) throw new ArgumentOutOfRangeException(nameof(settings), size, "a wave needs at least 1 enemy");
+            if (!(settings.SpawnInterval > 0f) || float.IsInfinity(settings.SpawnInterval))
+                throw new ArgumentOutOfRangeException(nameof(settings), settings.SpawnInterval, "the spawn interval must be above 0");
+            if (!(settings.WaveBreak >= 0f) || float.IsInfinity(settings.WaveBreak))
+                throw new ArgumentOutOfRangeException(nameof(settings), settings.WaveBreak, "the wave break can't be below 0");
             // Copied, so changing the settings later changes only battles made later.
             EnemySpeed = settings.EnemySpeed;
             StartingGoalHealth = settings.StartingGoalHealth;
             HealthCostPerEnemy = settings.HealthCostPerEnemy;
+            waveSizes = (int[])settings.WaveSizes.Clone();
+            WaveSizes = Array.AsReadOnly(waveSizes);
+            SpawnInterval = settings.SpawnInterval;
+            WaveBreak = settings.WaveBreak;
             GoalHealth = StartingGoalHealth;
         }
 
@@ -51,63 +82,134 @@ namespace RoboDefenders.Core
         /// <summary>The goal's health: starts at <see cref="StartingGoalHealth"/>, <see cref="HealthCostPerEnemy"/> less for each enemy that arrives, never below 0.</summary>
         public int GoalHealth { get; private set; }
 
-        /// <summary>The enemies on the lane, in the order they were sent. An enemy that reaches the goal is no longer here.</summary>
+        /// <summary>The enemies on the lane, in the order they came. An enemy that reaches the goal is no longer here.</summary>
         public IReadOnlyList<Enemy> Enemies => enemies;
 
-        /// <summary>How many enemies have reached the goal, also those that arrived when health was already 0.</summary>
+        /// <summary>How many enemies have reached the goal.</summary>
         public int EnemiesArrived { get; private set; }
 
-        // Waves, win and lose. Spec: Specs/waves.md. Stubs: the builder makes them work.
-
         /// <summary>How many enemies each wave of this battle has, in order: a copy of <see cref="BattleSettings.WaveSizes"/>.</summary>
-        public IReadOnlyList<int> WaveSizes => throw new NotImplementedException("Specs/waves.md");
+        public IReadOnlyList<int> WaveSizes { get; }
 
         /// <summary>How many waves this battle has.</summary>
-        public int WaveCount => throw new NotImplementedException("Specs/waves.md");
+        public int WaveCount => waveSizes.Length;
 
         /// <summary>Seconds between two enemies of the same wave in this battle.</summary>
-        public float SpawnInterval => throw new NotImplementedException("Specs/waves.md");
+        public float SpawnInterval { get; }
 
         /// <summary>Seconds from the moment a wave is gone to the start of the next, in this battle.</summary>
-        public float WaveBreak => throw new NotImplementedException("Specs/waves.md");
+        public float WaveBreak { get; }
 
         /// <summary>Waiting for the start, running, won or lost.</summary>
-        public BattlePhase Phase => throw new NotImplementedException("Specs/waves.md");
+        public BattlePhase Phase { get; private set; } = BattlePhase.Waiting;
 
         /// <summary>The number of the wave that started last, from 1; 0 before the start. It stays during the break after it.</summary>
-        public int Wave => throw new NotImplementedException("Specs/waves.md");
+        public int Wave { get; private set; }
+
+        private bool Over => Phase == BattlePhase.Won || Phase == BattlePhase.Lost;
 
         /// <summary>
         /// Starts the waves: the first wave starts at once, and its first enemy comes at once. True if it started them;
         /// false, changing nothing, once they have started or the battle is over.
         /// </summary>
-        public bool StartWaves() => throw new NotImplementedException("Specs/waves.md");
+        public bool StartWaves()
+        {
+            if (Phase != BattlePhase.Waiting) return false;
+            Phase = BattlePhase.Running;
+            StartWave(1);
+            return true;
+        }
 
-        /// <summary>Puts one new enemy, walking at <see cref="EnemySpeed"/>, on the centre of the spawn and returns it. It has not walked yet.</summary>
+        /// <summary>
+        /// Puts one new enemy, walking at <see cref="EnemySpeed"/>, on the centre of the spawn and returns it. It has
+        /// not walked yet. It starts no wave. Once the battle is won or lost it sends nothing and returns null.
+        /// </summary>
         public Enemy SendEnemy()
         {
+            if (Over) return null;
             var enemy = new Enemy(Lane, EnemySpeed);
             enemies.Add(enemy);
             return enemy;
         }
 
         /// <summary>
-        /// Lets this many seconds of game time pass for every enemy. Each one that reaches the goal leaves
-        /// <see cref="Enemies"/> and costs the goal <see cref="HealthCostPerEnemy"/>. Negative time throws
-        /// <see cref="ArgumentOutOfRangeException"/> and changes nothing.
+        /// Lets this many seconds of game time pass: enemies walk, waves bring enemies, breaks run out. Each enemy
+        /// that reaches the goal leaves <see cref="Enemies"/> and costs the goal <see cref="HealthCostPerEnemy"/>.
+        /// The moment the battle is won or lost, everything stops, also if the step went further. Negative time
+        /// throws <see cref="ArgumentOutOfRangeException"/> and changes nothing.
         /// </summary>
         public void Advance(float seconds)
         {
             if (!(seconds >= 0f)) throw new ArgumentOutOfRangeException(nameof(seconds), seconds, "time can't run backwards");
+            // The step is cut at every moment something happens (an arrival, a new enemy, the end of a break), so
+            // one big step ends where many small ones do.
+            double left = seconds;
+            while (!Over)
+            {
+                var step = Math.Min(left, UntilNextEvent());
+                if (step < 0.0) step = 0.0;
+                foreach (var enemy in enemies) enemy.Walk(step);
+                if (inWave && spawned < waveSizes[Wave - 1]) spawnLeft -= step;
+                else if (Phase == BattlePhase.Running && !inWave) breakLeft -= step;
+                left -= step;
+                Settle();
+                if (left <= 0.0) break;
+            }
+        }
+
+        /// <summary>Seconds until the next thing that changes the battle, other than walking on.</summary>
+        private double UntilNextEvent()
+        {
+            var next = double.PositiveInfinity;
+            foreach (var enemy in enemies) next = Math.Min(next, enemy.SecondsToGoal);
+            if (inWave && spawned < waveSizes[Wave - 1]) next = Math.Min(next, spawnLeft);
+            else if (Phase == BattlePhase.Running && !inWave) next = Math.Min(next, breakLeft);
+            return next;
+        }
+
+        /// <summary>Handles everything that happens at the present moment: arrivals, a loss, new enemies, the end of a wave or a break, a win.</summary>
+        private void Settle()
+        {
             for (var i = 0; i < enemies.Count; i++)
             {
-                var enemy = enemies[i];
-                enemy.Advance(seconds);
-                if (!enemy.ReachedGoal) continue;
+                if (!enemies[i].ReachedGoal) continue;
                 enemies.RemoveAt(i--);
                 EnemiesArrived++;
                 GoalHealth = Math.Max(0, GoalHealth - HealthCostPerEnemy);
             }
+            if (GoalHealth == 0)
+            {
+                Phase = BattlePhase.Lost;
+                return;
+            }
+            if (Phase != BattlePhase.Running) return;
+            if (inWave && spawned < waveSizes[Wave - 1] && spawnLeft <= Moment)
+            {
+                enemies.Add(new Enemy(Lane, EnemySpeed));
+                spawned++;
+                spawnLeft += SpawnInterval;
+            }
+            if (inWave && spawned == waveSizes[Wave - 1] && enemies.Count == 0)
+            {
+                inWave = false;
+                if (Wave == WaveCount)
+                {
+                    Phase = BattlePhase.Won;
+                    return;
+                }
+                breakLeft = WaveBreak;
+            }
+            if (!inWave && breakLeft <= Moment) StartWave(Wave + 1);
+        }
+
+        /// <summary>Starts this wave: its first enemy comes at once.</summary>
+        private void StartWave(int wave)
+        {
+            Wave = wave;
+            inWave = true;
+            enemies.Add(new Enemy(Lane, EnemySpeed));
+            spawned = 1;
+            spawnLeft = SpawnInterval;
         }
     }
 

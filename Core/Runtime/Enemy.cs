@@ -65,8 +65,20 @@ namespace RoboDefenders.Core
         public void Advance(float seconds)
         {
             if (!(seconds >= 0f)) throw new ArgumentOutOfRangeException(nameof(seconds), seconds, "time can't run backwards");
-            if (ReachedGoal || seconds == 0f) return;
-            walked += (double)Speed * seconds;
+            Walk(seconds);
+        }
+
+        /// <summary>Seconds of game time until this enemy stands on the goal; 0 once it does.</summary>
+        internal double SecondsToGoal => ReachedGoal ? 0.0 : (length - walked) / Speed;
+
+        /// <summary>
+        /// <see cref="Advance"/> in double, so a battle can walk an enemy exactly up to a moment it worked out
+        /// (an arrival, a new enemy) without rounding it to a float. <paramref name="seconds"/> is 0 or more.
+        /// </summary>
+        internal void Walk(double seconds)
+        {
+            if (ReachedGoal || seconds <= 0.0) return;
+            walked += Speed * seconds;
             // A rounding error of a millionth of a cell still counts as there.
             if (walked >= length - 1e-6)
             {

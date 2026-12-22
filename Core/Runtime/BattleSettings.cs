@@ -5,7 +5,7 @@ namespace RoboDefenders.Core
 {
     /// <summary>
     /// The numbers of the battle rules, all in one place, so that a later config panel can change and save them.
-    /// A <see cref="Battle"/> is made with them. Spec: Specs/enemy-walk.md.
+    /// A <see cref="Battle"/> is made with them. Specs: Specs/enemy-walk.md, Specs/waves.md.
     /// </summary>
     /// <remarks>
     /// A new <see cref="BattleSettings"/> holds the defaults. A battle keeps the numbers it was made with:
@@ -40,18 +40,18 @@ namespace RoboDefenders.Core
         public const float DefaultWaveBreak = 5f;
 
         /// <summary>How many enemies each wave has, in order, by default: 5, 8 and 12. Read-only.</summary>
-        public static IReadOnlyList<int> DefaultWaveSizes => throw new NotImplementedException("Specs/waves.md");
+        public static IReadOnlyList<int> DefaultWaveSizes { get; } = Array.AsReadOnly(new[] { 5, 8, 12 });
 
         /// <summary>
         /// How many enemies each wave has, in order; as many waves as entries. A new settings object has its own
         /// copy of <see cref="DefaultWaveSizes"/>. A battle refuses null, no waves, or a wave of fewer than 1.
         /// </summary>
-        public int[] WaveSizes { get; set; }
+        public int[] WaveSizes { get; set; } = new List<int>(DefaultWaveSizes).ToArray();
 
         /// <summary>Seconds between two enemies of the same wave. A battle refuses 0 or less.</summary>
-        public float SpawnInterval { get; set; }
+        public float SpawnInterval { get; set; } = DefaultSpawnInterval;
 
         /// <summary>Seconds from the moment a wave is gone to the start of the next. A battle refuses less than 0.</summary>
-        public float WaveBreak { get; set; }
+        public float WaveBreak { get; set; } = DefaultWaveBreak;
     }
 }

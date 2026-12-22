@@ -7,7 +7,7 @@ namespace RoboDefenders.Game
     /// <summary>
     /// Shows the enemies of the running level and lets game time pass for them. Holds a Core
     /// <see cref="RoboDefenders.Core.Battle"/> on the level's lane; the rules are there.
-    /// Spec: Specs/enemy-walk.md.
+    /// Enter (counted by <see cref="GameInput"/>) starts the battle's waves. Specs: Specs/enemy-walk.md, Specs/waves.md.
     /// </summary>
     public sealed class BattleView : MonoBehaviour
     {
@@ -24,6 +24,10 @@ namespace RoboDefenders.Game
         private readonly Battle battle = new Battle(Level.Main.Lane, new BattleSettings());
         private readonly Dictionary<Enemy, Transform> shown = new Dictionary<Enemy, Transform>();
         private readonly List<Enemy> gone = new List<Enemy>();
+        private readonly HashSet<Enemy> onLane = new HashSet<Enemy>();
+        private GameInput input;
+        /// <summary>How many Enter presses this view has passed on to the battle.</summary>
+        private int startsSeen;
 
         /// <summary>The goal's health.</summary>
         public int GoalHealth => battle.GoalHealth;
@@ -45,41 +49,72 @@ namespace RoboDefenders.Game
             }
         }
 
-        // Specs/waves.md. Stubs: the builder makes them report the battle, and starts the waves on Enter.
+        // Specs/waves.md.
 
         /// <summary>Waiting for Enter, running, won or lost.</summary>
-        public BattlePhase Phase => BattlePhase.Waiting;
+        public BattlePhase Phase => battle.Phase;
 
         /// <summary>The number of the wave that started last, from 1; 0 before Enter.</summary>
-        public int Wave => 0;
+        public int Wave => battle.Wave;
 
         /// <summary>How many waves the level has.</summary>
-        public int WaveCount => 0;
+        public int WaveCount => battle.WaveCount;
 
-        /// <summary>Sends one enemy from the spawn.</summary>
+        /// <summary>Sends one enemy from the spawn. Once the battle is won or lost it sends and shows nothing.</summary>
         public void SendEnemy()
         {
-            var enemy = battle.SendEnemy();
-            var view = CreateEnemy();
-            shown.Add(enemy, view);
-            Place(enemy, view);
+            if (battle.SendEnemy() == null) return;
+            Show();
+        }
+
+        private void Start()
+        {
+            input = FindAnyObjectByType<GameInput>();
+            if (input == null) Debug.LogError("BattleView found no GameInput, so Enter can't start the waves.", this);
+            else startsSeen = input.StartPresses;
         }
 
         private void Update()
         {
+            // Each Enter press asks once; the battle ignores it once started or over.
+            if (input != null)
+            {
+                while (startsSeen < input.StartPresses)
+                {
+                    startsSeen++;
+                    battle.StartWaves();
+                }
+            }
             battle.Advance(Time.deltaTime);
+            Show();
+        }
+
+        /// <summary>
+        /// Makes the shown enemies match the battle's: a new one for each enemy that came (by hand or in a wave),
+        /// none for those that left the lane, each placed where its enemy is.
+        /// </summary>
+        private void Show()
+        {
+            onLane.Clear();
+            foreach (var enemy in battle.Enemies) onLane.Add(enemy);
             gone.Clear();
             foreach (var pair in shown)
-            {
-                if (pair.Key.ReachedGoal) gone.Add(pair.Key);
-                else Place(pair.Key, pair.Value);
-            }
+                if (!onLane.Contains(pair.Key)) gone.Add(pair.Key);
             foreach (var enemy in gone)
             {
                 var view = shown[enemy];
                 shown.Remove(enemy);
                 view.gameObject.SetActive(false);
                 Destroy(view.gameObject);
+            }
+            foreach (var enemy in battle.Enemies)
+            {
+                if (!shown.TryGetValue(enemy, out var view))
+                {
+                    view = CreateEnemy();
+                    shown.Add(enemy, view);
+                }
+                Place(enemy, view);
             }
         }
 
