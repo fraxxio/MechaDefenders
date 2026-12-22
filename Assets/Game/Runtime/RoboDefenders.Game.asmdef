@@ -1,6 +1,6 @@
 {
   "name": "RoboDefenders.Game",
   "rootNamespace": "RoboDefenders.Game",
-  "references": ["RoboDefenders.Core", "Unity.InputSystem"],
+  "references": ["RoboDefenders.Core", "Unity.InputSystem", "UnityEngine.UI"],
   "autoReferenced": true
 }

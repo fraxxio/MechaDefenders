@@ -8,6 +8,7 @@ namespace RoboDefenders.Game
     {
         private InputAction move;
         private InputAction interact;
+        private InputAction pause;
 
         /// <summary>Right is +X, up is +Y; length at most 1.</summary>
         public Vector2 Move { get; private set; }
@@ -15,16 +16,21 @@ namespace RoboDefenders.Game
         /// <summary>How often Interact was pressed since the scene started.</summary>
         public int Interactions { get; private set; }
 
+        /// <summary>How often Pause was pressed since the scene started. Holding the key counts once.</summary>
+        public int PausePresses { get; private set; }
+
         private void Awake()
         {
             move = InputSystem.actions.FindAction("Player/Move", throwIfNotFound: true);
             interact = InputSystem.actions.FindAction("Player/Interact", throwIfNotFound: true);
+            pause = InputSystem.actions.FindAction("Player/Pause", throwIfNotFound: true);
         }
 
         private void Update()
         {
             Move = move.ReadValue<Vector2>();
             if (interact.WasPressedThisFrame()) Interactions++;
+            if (pause.WasPressedThisFrame()) PausePresses++;
         }
     }
 }
