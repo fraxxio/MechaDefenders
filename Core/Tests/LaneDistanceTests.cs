@@ -1,4 +1,3 @@
-using System;
 using NUnit.Framework;
 
 namespace RoboDefenders.Core.Tests
@@ -44,13 +43,24 @@ namespace RoboDefenders.Core.Tests
         }
 
         [Test]
-        public void ACellOffTheLaneIsRefused()
+        public void ACellOffTheLaneIsMinusOne()
         {
             var lane = new Lane(new Cell(0, 0), new Cell(2, 0));
             Assert.That(lane.StepsToGoal(new Cell(2, 0)), Is.EqualTo(0));
-            Assert.Throws<ArgumentException>(() => lane.StepsToGoal(new Cell(3, 0)), "next to the goal, past it");
-            Assert.Throws<ArgumentException>(() => lane.StepsToGoal(new Cell(1, 1)), "beside the lane");
-            Assert.Throws<ArgumentException>(() => lane.StepsToGoal(new Cell(-1, 0)), "before the spawn");
+            Assert.That(lane.StepsToGoal(new Cell(3, 0)), Is.EqualTo(-1), "next to the goal, past it");
+            Assert.That(lane.StepsToGoal(new Cell(1, 1)), Is.EqualTo(-1), "beside the lane");
+            Assert.That(lane.StepsToGoal(new Cell(-1, 0)), Is.EqualTo(-1), "before the spawn");
+            Assert.That(lane.StepsToGoal(new Cell(50, 50)), Is.EqualTo(-1), "far away");
+        }
+
+        [Test]
+        public void ACellOffTheMainLaneIsMinusOne()
+        {
+            var lane = Level.Main.Lane;
+            Assert.That(lane.StepsToGoal(new Cell(1, 10)), Is.EqualTo(-1), "just past the goal");
+            Assert.That(lane.StepsToGoal(new Cell(4, 2)), Is.EqualTo(-1), "beside the spawn");
+            Assert.That(lane.StepsToGoal(new Cell(7, 9)), Is.EqualTo(-1), "a cell inside the bends");
+            Assert.That(lane.StepsToGoal(new Cell(2, 10)), Is.EqualTo(0), "the goal");
         }
 
         [Test]

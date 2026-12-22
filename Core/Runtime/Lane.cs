@@ -34,7 +34,7 @@ namespace RoboDefenders.Core
 
         /// <summary>
         /// How many steps an enemy on this lane cell still has to walk to the goal, along the lane:
-        /// 0 on the goal, one more for each cell before it. Throws ArgumentException for a cell off the lane.
+        /// 0 on the goal, one more for each cell before it. -1 for a cell off the lane (never throws).
         /// Spec: Specs/lane-distance.md.
         /// </summary>
         public int StepsToGoal(Cell c) => throw new NotImplementedException();
