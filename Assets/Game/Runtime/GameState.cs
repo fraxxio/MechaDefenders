@@ -62,6 +62,8 @@ namespace RoboDefenders.Game
             Add("towers.refusal", battle != null && battle.LastRefusal.HasValue ? battle.LastRefusal.Value.ToString() : "none");
             Add("shots", battle != null ? battle.Shots : 0);
             Add("enemies.destroyed", battle != null ? battle.EnemiesDestroyed : 0);
+            // Specs/money.md. Outside Play mode it is 0.
+            Add("money", battle != null ? battle.Money : 0);
             state = text.ToString().TrimEnd('\n');
             return true;
         }

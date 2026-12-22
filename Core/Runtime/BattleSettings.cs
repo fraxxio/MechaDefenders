@@ -79,5 +79,25 @@ namespace RoboDefenders.Core
 
         /// <summary>The health every enemy comes with. A battle refuses less than 1.</summary>
         public int EnemyHealth { get; set; } = DefaultEnemyHealth;
+
+        // Money. Spec: Specs/money.md.
+
+        /// <summary>The money the player has at the start of a battle, by default.</summary>
+        public const int DefaultStartingMoney = 50;
+
+        /// <summary>What one tower costs, by default.</summary>
+        public const int DefaultTowerCost = 20;
+
+        /// <summary>What each enemy destroyed by a tower earns, by default.</summary>
+        public const int DefaultKillReward = 5;
+
+        /// <summary>The money the player has at the start of a battle. A battle refuses less than 0.</summary>
+        public int StartingMoney { get; set; } = DefaultStartingMoney;
+
+        /// <summary>What one tower costs. A battle refuses less than 0; 0 makes towers free.</summary>
+        public int TowerCost { get; set; } = DefaultTowerCost;
+
+        /// <summary>What each enemy destroyed by a tower earns. A battle refuses less than 0.</summary>
+        public int KillReward { get; set; } = DefaultKillReward;
     }
 }

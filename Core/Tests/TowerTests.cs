@@ -28,7 +28,8 @@ namespace RoboDefenders.Core.Tests
         [Test]
         public void ATowerStandsOnAFreeCellOfTheLevel()
         {
-            var battle = Make();
+            // Specs/money.md: enough money for the four towers of this test.
+            var battle = Make(new BattleSettings { StartingMoney = 80 });
             Assert.That(battle.Towers, Is.Empty);
             Assert.That(battle.TowersRefused, Is.EqualTo(0));
             Assert.That(battle.PlaceTower(new Cell(4, 0)), Is.EqualTo(TowerPlacement.Placed));
@@ -407,7 +408,8 @@ namespace RoboDefenders.Core.Tests
         {
             Battle Run(bool small)
             {
-                var b = Make();
+                // Specs/money.md: enough money for the three towers of this test.
+                var b = Make(new BattleSettings { StartingMoney = 60 });
                 Place(b, 2, 0);
                 Place(b, 4, 2);
                 Place(b, 6, 0);

@@ -184,6 +184,24 @@ namespace RoboDefenders.Core
             return TowerPlacement.Placed;
         }
 
+        // Money. Spec: Specs/money.md. Stubs: the rules are not built yet.
+
+        /// <summary>The money the player had at the start of this battle: a copy of <see cref="BattleSettings.StartingMoney"/>.</summary>
+        public int StartingMoney => throw new NotImplementedException("Specs/money.md");
+
+        /// <summary>What one tower costs in this battle: a copy of <see cref="BattleSettings.TowerCost"/>.</summary>
+        public int TowerCost => throw new NotImplementedException("Specs/money.md");
+
+        /// <summary>What each enemy destroyed by a tower earns in this battle: a copy of <see cref="BattleSettings.KillReward"/>.</summary>
+        public int KillReward => throw new NotImplementedException("Specs/money.md");
+
+        /// <summary>
+        /// The money the player has now: <see cref="StartingMoney"/>, <see cref="TowerCost"/> less for each tower
+        /// placed, <see cref="KillReward"/> more for each enemy a tower destroyed. Never below 0.
+        /// </summary>
+        // Stub: 0 until the feature is built, so that the game state can already report it.
+        public int Money => 0;
+
         /// <summary>
         /// Starts the waves: the first wave starts at once, and its first enemy comes at once. True if it started them;
         /// false, changing nothing, once they have started or the battle is over.

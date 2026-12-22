@@ -114,6 +114,9 @@ namespace RoboDefenders.Game
             }
         }
 
+        /// <summary>The money the player has now. Spec: Specs/money.md.</summary>
+        public int Money => battle.Money;
+
         /// <summary>Asks the battle to put a tower on this cell, and shows it if it stands. Returns what the battle did.</summary>
         public TowerPlacement PlaceTower(Cell cell)
         {

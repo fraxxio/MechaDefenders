@@ -1,0 +1,12 @@
+{"checks": [
+  {"name": "Towers cost 20 and a third one is too dear", "scene": "MainLevel", "steps": [
+    {"say": "Place a tower on 4,4: 50 money becomes 30", "do": {"command": "game place_tower", "args": {"x": 4, "y": 4}}, "expect": {"towers": 1, "money": 30}, "stays": ["towers.refused"], "picture": "One tower beside the start of the lane"},
+    {"say": "Place a tower on 10,11: 30 becomes 10", "do": {"command": "game place_tower", "args": {"x": 10, "y": 11}}, "expect": {"towers": 2, "money": 10}, "stays": ["towers.refused"]},
+    {"say": "Try a third tower on 11,11: refused, 10 is less than 20, and nothing is spent", "do": {"command": "game place_tower", "args": {"x": 11, "y": 11}}, "expect": {"towers.refused": 1, "towers.refusal": "NotEnoughMoney"}, "stays": ["towers", "money"], "picture": "Still two towers, none on 11,11"}
+  ]},
+  {"name": "A UFO destroyed by a tower earns 5", "scene": "MainLevel", "steps": [
+    {"say": "Place a tower on 4,4: 50 money becomes 30", "do": {"command": "game place_tower", "args": {"x": 4, "y": 4}}, "expect": {"towers": 1, "money": 30}},
+    {"say": "Press Enter: the first wave comes", "do": {"key": "Enter"}, "expect": {"wave": 1}},
+    {"say": "Wait 3 seconds: the first UFO is destroyed and earns 5", "do": {"waitMs": 3000}, "withinMs": 3000, "expect": {"enemies.destroyed": {"min": 1}, "money": {"min": 35}}, "stays": ["goal.health"], "picture": "The first UFO is gone; the tower aims at the next one"}
+  ]}
+]}

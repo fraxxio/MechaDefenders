@@ -81,5 +81,7 @@ namespace RoboDefenders.Core
         OnTower,
         /// <summary>Refused: the battle is won or lost.</summary>
         BattleOver,
+        /// <summary>Refused: the player has less money than a tower costs. Spec: Specs/money.md.</summary>
+        NotEnoughMoney,
     }
 }
