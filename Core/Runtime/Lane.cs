@@ -7,7 +7,8 @@ namespace RoboDefenders.Core
     public sealed class Lane
     {
         private readonly List<Cell> cells = new List<Cell>();
-        private readonly HashSet<Cell> set = new HashSet<Cell>();
+        /// <summary>Each lane cell's position in <see cref="cells"/>, so membership and steps are one lookup.</summary>
+        private readonly Dictionary<Cell, int> index = new Dictionary<Cell, int>();
 
         /// <summary>A lane through these points: the spawn, every corner, the goal. Each leg is horizontal or vertical.</summary>
         public Lane(params Cell[] points)
@@ -30,14 +31,14 @@ namespace RoboDefenders.Core
         public Cell Spawn => cells[0];
         public Cell Goal => cells[cells.Count - 1];
 
-        public bool Contains(Cell c) => set.Contains(c);
+        public bool Contains(Cell c) => index.ContainsKey(c);
 
         /// <summary>
         /// How many steps an enemy on this lane cell still has to walk to the goal, along the lane:
         /// 0 on the goal, one more for each cell before it. -1 for a cell off the lane (never throws).
         /// Spec: Specs/lane-distance.md.
         /// </summary>
-        public int StepsToGoal(Cell c) => throw new NotImplementedException();
+        public int StepsToGoal(Cell c) => index.TryGetValue(c, out var i) ? cells.Count - 1 - i : -1;
 
         /// <summary>The direction from one cell to another in the same row or column.</summary>
         public static Direction Towards(Cell from, Cell to)
@@ -49,7 +50,8 @@ namespace RoboDefenders.Core
 
         private void Add(Cell c)
         {
-            if (!set.Add(c)) throw new ArgumentException($"the lane visits {c} twice");
+            if (index.ContainsKey(c)) throw new ArgumentException($"the lane visits {c} twice");
+            index.Add(c, cells.Count);
             cells.Add(c);
         }
     }
