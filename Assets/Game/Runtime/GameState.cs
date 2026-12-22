@@ -50,6 +50,12 @@ namespace RoboDefenders.Game
             Add("enemies", battle != null ? battle.EnemiesOnLane : 0);
             Add("enemies.arrived", battle != null ? battle.EnemiesArrived : 0);
             Add("enemies.lead", battle != null ? Round(battle.LeadWalked) : 0);
+            // Specs/waves.md. Outside Play mode all are 0.
+            Add("input.starts", Application.isPlaying && input ? input.StartPresses : 0);
+            Add("wave", battle != null ? battle.Wave : 0);
+            Add("waves", battle != null ? battle.WaveCount : 0);
+            Add("battle.won", battle != null && battle.Phase == RoboDefenders.Core.BattlePhase.Won ? 1 : 0);
+            Add("battle.lost", battle != null && battle.Phase == RoboDefenders.Core.BattlePhase.Lost ? 1 : 0);
             state = text.ToString().TrimEnd('\n');
             return true;
         }

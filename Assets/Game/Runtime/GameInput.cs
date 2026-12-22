@@ -19,6 +19,12 @@ namespace RoboDefenders.Game
         /// <summary>How often Pause was pressed since the scene started. Holding the key counts once.</summary>
         public int PausePresses { get; private set; }
 
+        /// <summary>
+        /// How often StartWaves (Enter) was pressed since the scene started, also when it did nothing. Holding the key
+        /// counts once. Stub of Specs/waves.md: the builder adds the action "Player/StartWaves" and reads it here.
+        /// </summary>
+        public int StartPresses => 0;
+
         private void Awake()
         {
             move = InputSystem.actions.FindAction("Player/Move", throwIfNotFound: true);

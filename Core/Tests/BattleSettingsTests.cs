@@ -68,7 +68,8 @@ namespace RoboDefenders.Core.Tests
             battle.SendEnemy();
             battle.Advance(5f);
             Assert.That(battle.GoalHealth, Is.EqualTo(0));
-            Assert.That(battle.EnemiesArrived, Is.EqualTo(3));
+            // Changed by Specs/waves.md: at 0 the battle is lost and the third enemy is never sent, so how many
+            // arrived is no longer checked here (Core/Tests/WavesTests.cs does).
         }
 
         [Test]

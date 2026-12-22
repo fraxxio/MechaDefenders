@@ -57,6 +57,32 @@ namespace RoboDefenders.Core
         /// <summary>How many enemies have reached the goal, also those that arrived when health was already 0.</summary>
         public int EnemiesArrived { get; private set; }
 
+        // Waves, win and lose. Spec: Specs/waves.md. Stubs: the builder makes them work.
+
+        /// <summary>How many enemies each wave of this battle has, in order: a copy of <see cref="BattleSettings.WaveSizes"/>.</summary>
+        public IReadOnlyList<int> WaveSizes => throw new NotImplementedException("Specs/waves.md");
+
+        /// <summary>How many waves this battle has.</summary>
+        public int WaveCount => throw new NotImplementedException("Specs/waves.md");
+
+        /// <summary>Seconds between two enemies of the same wave in this battle.</summary>
+        public float SpawnInterval => throw new NotImplementedException("Specs/waves.md");
+
+        /// <summary>Seconds from the moment a wave is gone to the start of the next, in this battle.</summary>
+        public float WaveBreak => throw new NotImplementedException("Specs/waves.md");
+
+        /// <summary>Waiting for the start, running, won or lost.</summary>
+        public BattlePhase Phase => throw new NotImplementedException("Specs/waves.md");
+
+        /// <summary>The number of the wave that started last, from 1; 0 before the start. It stays during the break after it.</summary>
+        public int Wave => throw new NotImplementedException("Specs/waves.md");
+
+        /// <summary>
+        /// Starts the waves: the first wave starts at once, and its first enemy comes at once. True if it started them;
+        /// false, changing nothing, once they have started or the battle is over.
+        /// </summary>
+        public bool StartWaves() => throw new NotImplementedException("Specs/waves.md");
+
         /// <summary>Puts one new enemy, walking at <see cref="EnemySpeed"/>, on the centre of the spawn and returns it. It has not walked yet.</summary>
         public Enemy SendEnemy()
         {
@@ -83,5 +109,18 @@ namespace RoboDefenders.Core
                 GoalHealth = Math.Max(0, GoalHealth - HealthCostPerEnemy);
             }
         }
+    }
+
+    /// <summary>Where a battle stands. Spec: Specs/waves.md.</summary>
+    public enum BattlePhase
+    {
+        /// <summary>Before the waves are started. Enemies sent by hand still walk.</summary>
+        Waiting,
+        /// <summary>From the start of the first wave until the battle is won or lost, breaks included.</summary>
+        Running,
+        /// <summary>The last wave is gone and the goal has health left. Nothing moves or comes any more.</summary>
+        Won,
+        /// <summary>The goal's health reached 0. Nothing moves or comes any more.</summary>
+        Lost,
     }
 }

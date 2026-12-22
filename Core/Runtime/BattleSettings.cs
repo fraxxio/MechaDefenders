@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace RoboDefenders.Core
 {
@@ -29,5 +30,28 @@ namespace RoboDefenders.Core
 
         /// <summary>How much health each enemy that reaches the goal costs. A battle refuses less than 0.</summary>
         public int HealthCostPerEnemy { get; set; } = DefaultHealthCostPerEnemy;
+
+        // Waves. Spec: Specs/waves.md.
+
+        /// <summary>Seconds between two enemies of the same wave, by default.</summary>
+        public const float DefaultSpawnInterval = 1f;
+
+        /// <summary>Seconds from the moment a wave is gone to the start of the next, by default.</summary>
+        public const float DefaultWaveBreak = 5f;
+
+        /// <summary>How many enemies each wave has, in order, by default: 5, 8 and 12. Read-only.</summary>
+        public static IReadOnlyList<int> DefaultWaveSizes => throw new NotImplementedException("Specs/waves.md");
+
+        /// <summary>
+        /// How many enemies each wave has, in order; as many waves as entries. A new settings object has its own
+        /// copy of <see cref="DefaultWaveSizes"/>. A battle refuses null, no waves, or a wave of fewer than 1.
+        /// </summary>
+        public int[] WaveSizes { get; set; }
+
+        /// <summary>Seconds between two enemies of the same wave. A battle refuses 0 or less.</summary>
+        public float SpawnInterval { get; set; }
+
+        /// <summary>Seconds from the moment a wave is gone to the start of the next. A battle refuses less than 0.</summary>
+        public float WaveBreak { get; set; }
     }
 }

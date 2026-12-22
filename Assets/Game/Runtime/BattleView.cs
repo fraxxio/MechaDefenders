@@ -45,6 +45,17 @@ namespace RoboDefenders.Game
             }
         }
 
+        // Specs/waves.md. Stubs: the builder makes them report the battle, and starts the waves on Enter.
+
+        /// <summary>Waiting for Enter, running, won or lost.</summary>
+        public BattlePhase Phase => BattlePhase.Waiting;
+
+        /// <summary>The number of the wave that started last, from 1; 0 before Enter.</summary>
+        public int Wave => 0;
+
+        /// <summary>How many waves the level has.</summary>
+        public int WaveCount => 0;
+
         /// <summary>Sends one enemy from the spawn.</summary>
         public void SendEnemy()
         {

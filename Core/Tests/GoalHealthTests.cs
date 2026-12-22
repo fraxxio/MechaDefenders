@@ -111,8 +111,9 @@ namespace RoboDefenders.Core.Tests
             for (var i = 0; i < 2; i++) battle.SendEnemy();
             battle.Advance(MainTrip);
             Assert.That(battle.GoalHealth, Is.EqualTo(0), "never below 0");
-            Assert.That(battle.Enemies, Is.Empty, "enemies still disappear at the goal");
-            Assert.That(battle.EnemiesArrived, Is.EqualTo(12), "and are still counted");
+            // Changed by Specs/waves.md: at 0 the battle is lost and no enemy can be sent any more, so how many
+            // arrived after that is no longer checked here (Core/Tests/WavesTests.cs does).
+            Assert.That(battle.Enemies, Is.Empty);
         }
 
         [Test]

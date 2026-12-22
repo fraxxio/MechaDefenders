@@ -1,0 +1,16 @@
+{"checks": [
+  {"name": "Enter starts the first wave", "scene": "MainLevel", "steps": [
+    {"say": "Wait a moment: no enemy comes on its own", "do": {"waitMs": 2000}, "expect": {"time.game": {"rises": 1.5}}, "stays": ["enemies", "wave"], "picture": "The level with an empty lane"},
+    {"say": "Press Enter", "do": {"key": "Enter"}, "expect": {"input.starts": 1, "wave": 1, "enemies": 1, "waves": 3}, "picture": "One UFO on the spawn"},
+    {"say": "Wait: one enemy comes each second, five in all", "do": {"waitMs": 6000}, "expect": {"enemies": 5}, "stays": ["wave", "goal.health"], "picture": "Five UFOs in a row along the first part of the lane"},
+    {"say": "Press Enter again: nothing more comes", "do": {"key": "Enter"}, "expect": {"input.starts": 2}, "stays": ["wave", "enemies", "goal.health"]}
+  ]},
+  {"name": "The level is lost when the goal's health reaches 0", "scene": "MainLevel", "steps": [
+    {"say": "Press Enter", "do": {"key": "Enter"}, "expect": {"wave": 1, "enemies": 1}},
+    {"say": "Wait until wave 1 is gone, 20 seconds", "do": {"waitMs": 22000}, "withinMs": 22000, "expect": {"enemies": 0, "enemies.arrived": 5, "goal.health": 5}, "stays": ["wave", "battle.lost"], "picture": "An empty lane between the waves"},
+    {"say": "Wait 5 seconds: wave 2 comes", "do": {"waitMs": 6000}, "withinMs": 6000, "expect": {"wave": 2, "enemies": {"min": 1}}, "stays": ["battle.lost"]},
+    {"say": "Wait until the goal's health reaches 0, about 20 seconds", "do": {"waitMs": 25000}, "withinMs": 25000, "expect": {"battle.lost": 1, "goal.health": 0, "enemies.arrived": 10, "enemies": 3}, "stays": ["wave", "battle.won"], "picture": "Lost: three UFOs stopped on the lane"},
+    {"say": "Wait a moment: nothing moves", "do": {"waitMs": 2000}, "expect": {"time.game": {"rises": 1.5}}, "stays": ["enemies", "enemies.lead", "enemies.arrived", "goal.health", "battle.lost"], "picture": "The same three UFOs where they stopped"},
+    {"say": "Press Enter: nothing starts", "do": {"key": "Enter"}, "expect": {"input.starts": 2}, "stays": ["wave", "enemies", "enemies.lead", "battle.lost"]}
+  ]}
+]}
