@@ -240,6 +240,16 @@ namespace RoboDefenders.Core
         /// </summary>
         public int Money { get; private set; }
 
+        // Play again. Spec: Specs/hud.md.
+
+        /// <summary>
+        /// Once the battle is won or lost, makes it as it was when it was made, with the numbers it was made with:
+        /// full goal health, the starting money, no towers and no enemies, every count at 0, wave 0, waiting for
+        /// <see cref="StartWaves"/>, and the character standing still on the level's start cell, facing 0. Returns
+        /// true. Before the battle is over it changes nothing and returns false.
+        /// </summary>
+        public bool Restart() => throw new NotImplementedException();
+
         /// <summary>
         /// Starts the waves: the first wave starts at once, and its first enemy comes at once. True if it started them;
         /// false, changing nothing, once they have started or the battle is over.

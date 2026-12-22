@@ -73,8 +73,45 @@ namespace RoboDefenders.Game
             var follow = Application.isPlaying ? Object.FindAnyObjectByType<FollowCamera>() : null;
             Add("camera.focus.x", follow != null ? Round(follow.Focus.x) : 0);
             Add("camera.focus.y", follow != null ? Round(follow.Focus.y) : 0);
+            // Specs/hud.md. What the HUD, the start panel and the end screen show now: the text of the active uGUI
+            // Text of that name, or none; 1 while a panel is active. Outside Play mode the texts are none and the
+            // numbers 0.
+            var playing = Application.isPlaying;
+            Add("hud.health", playing ? Shown(HudView.HealthName) : "none");
+            Add("hud.money", playing ? Shown(HudView.MoneyName) : "none");
+            Add("hud.wave", playing ? Shown(HudView.WaveName) : "none");
+            Add("hud.start.shown", playing && Active(HudView.StartPanelName) ? 1 : 0);
+            Add("hud.end.shown", playing && Active(HudView.EndPanelName) ? 1 : 0);
+            Add("hud.end.title", playing ? Shown(HudView.EndTitleName) : "none");
+            Add("hud.end.health", playing ? Shown(HudView.EndHealthName) : "none");
+            Add("hud.end.destroyed", playing ? Shown(HudView.EndDestroyedName) : "none");
+            Add("restarts", battle != null ? battle.Restarts : 0);
+            Add("screen.width", playing ? Screen.width : 0);
+            Add("screen.height", playing ? Screen.height : 0);
             state = text.ToString().TrimEnd('\n');
             return true;
+        }
+
+        /// <summary>The text of the one active uGUI Text with this name, on one line; none if there is none, or more than one.</summary>
+        private static string Shown(string name)
+        {
+            UnityEngine.UI.Text found = null;
+            foreach (var t in Object.FindObjectsByType<UnityEngine.UI.Text>(FindObjectsInactive.Exclude))
+            {
+                if (t.gameObject.name != name || !t.isActiveAndEnabled) continue;
+                if (found != null) return "none";
+                found = t;
+            }
+            if (found == null || string.IsNullOrEmpty(found.text)) return "none";
+            return found.text.Replace('\n', ' ').Replace("\r", "");
+        }
+
+        /// <summary>True if an active object has this name.</summary>
+        private static bool Active(string name)
+        {
+            foreach (var t in Object.FindObjectsByType<RectTransform>(FindObjectsInactive.Exclude))
+                if (t.gameObject.name == name && t.gameObject.activeInHierarchy) return true;
+            return false;
         }
 
         private static double Round(float f) => Math.Round(f, 3);

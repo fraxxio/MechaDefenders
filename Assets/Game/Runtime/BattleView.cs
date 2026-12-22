@@ -153,6 +153,28 @@ namespace RoboDefenders.Game
             return result;
         }
 
+        // Specs/hud.md.
+
+        /// <summary>How many times Play again has brought back a fresh level since the level was loaded.</summary>
+        public int Restarts => 0;
+
+        /// <summary>
+        /// The Start button: asks the battle to start its waves, as Enter does. Does nothing once they have started
+        /// or the battle is over.
+        /// </summary>
+        public void StartWaves()
+        {
+        }
+
+        /// <summary>
+        /// The Play again button: once the battle is won or lost, brings back a fresh level (Battle.Restart) and shows
+        /// it: no enemies, towers or shots shown, the character on its start cell, waiting for Start. Does nothing
+        /// before the battle is over.
+        /// </summary>
+        public void PlayAgain()
+        {
+        }
+
         /// <summary>Sends one enemy from the spawn. Once the battle is won or lost it sends and shows nothing.</summary>
         public void SendEnemy()
         {

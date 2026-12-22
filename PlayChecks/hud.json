@@ -1,0 +1,27 @@
+{"checks": [
+  {"name": "The HUD shows at once, and a click on Start starts the waves", "scene": "MainLevel", "steps": [
+    {"say": "Walk right with D while the start panel shows", "do": {"key": "D", "holdMs": 800}, "expect": {"player.x": {"rises": 1}, "hud.start.shown": 1, "hud.health": "Health 10/10", "hud.money": "Money 50", "hud.wave": "Wave 0 of 3"}, "stays": ["wave", "enemies"], "picture": "Health 10/10, Money 50 and Wave 0 of 3 near the edges; a panel that says what to do, with a Start button, away from the middle; the character walked right"},
+    {"say": "Place a tower on 8,8: the HUD shows the money at once", "do": {"command": "game place_tower", "args": {"x": 8, "y": 8}}, "expect": {"towers": 1, "money": 30, "hud.money": "Money 30"}, "stays": ["hud.start.shown", "wave"]},
+    {"say": "Click Start", "do": {"click": "StartButton"}, "expect": {"wave": 1, "enemies": {"min": 1}, "hud.wave": "Wave 1 of 3", "hud.start.shown": 0}, "stays": ["input.starts", "towers"], "picture": "The panel is gone; Wave 1 of 3; the first UFO on the spawn"}
+  ]},
+  {"name": "On a phone held upright the HUD stays readable, and Enter still starts", "scene": "MainLevel", "steps": [
+    {"say": "Make the view the size of a phone held upright, 720 by 1280", "do": {"command": "game view_size", "args": {"width": 720, "height": 1280}}, "expect": {"screen.width": 720, "screen.height": 1280, "hud.start.shown": 1, "hud.wave": "Wave 0 of 3"}, "picture": "On a tall narrow view: the HUD readable at the edges, the start panel and its Start button whole, the middle free"},
+    {"say": "Press Enter", "do": {"key": "Enter"}, "expect": {"input.starts": 1, "wave": 1, "hud.wave": "Wave 1 of 3", "hud.start.shown": 0}, "picture": "The panel is gone on the phone view too"},
+    {"say": "Make the view 1280 by 720 again", "do": {"command": "game view_size", "args": {"width": 1280, "height": 720}}, "expect": {"screen.width": 1280, "screen.height": 720}, "stays": ["hud.start.shown"]}
+  ]},
+  {"name": "A loss shows the loss screen, and Play again brings back a fresh level", "scene": "MainLevel", "steps": [
+    {"say": "Place a tower on 0,15, out of reach of the lane", "do": {"command": "game place_tower", "args": {"x": 0, "y": 15}}, "expect": {"towers": 1, "money": 30, "hud.money": "Money 30"}},
+    {"say": "Press Enter", "do": {"key": "Enter"}, "expect": {"wave": 1, "hud.start.shown": 0}},
+    {"say": "Wait until the goal's health reaches 0, about 45 seconds", "do": {"waitMs": 50000}, "withinMs": 50000, "expect": {"battle.lost": 1, "hud.end.shown": 1, "hud.end.title": "You lost", "hud.end.health": "Health left: 0 of 10", "hud.end.destroyed": "UFOs destroyed: 0"}, "picture": "A screen that says You lost, Health left: 0 of 10, UFOs destroyed: 0, and a Play again button"},
+    {"say": "Click Play again", "do": {"click": "PlayAgainButton"}, "expect": {"restarts": 1, "goal.health": 10, "money": 50, "towers": 0, "enemies": 0, "wave": 0, "battle.lost": 0, "hud.end.shown": 0, "hud.start.shown": 1, "hud.health": "Health 10/10", "hud.money": "Money 50", "hud.wave": "Wave 0 of 3"}, "picture": "A fresh level: no tower on 0,15, no UFOs, the character on 6,3, the start panel back"},
+    {"say": "Click Start: the fresh level starts", "do": {"click": "StartButton"}, "expect": {"wave": 1, "enemies": {"min": 1}, "hud.start.shown": 0}, "stays": ["restarts"]}
+  ]},
+  {"name": "A win shows the win screen, and Play again brings back a fresh level", "scene": "MainLevel", "steps": [
+    {"say": "Place a tower on 10,11", "do": {"command": "game place_tower", "args": {"x": 10, "y": 11}}, "expect": {"towers": 1, "hud.money": "Money 30"}},
+    {"say": "Place a tower on 11,11", "do": {"command": "game place_tower", "args": {"x": 11, "y": 11}}, "expect": {"towers": 2, "hud.money": "Money 10"}},
+    {"say": "Click Start", "do": {"click": "StartButton"}, "expect": {"wave": 1, "hud.start.shown": 0}},
+    {"say": "Wait until the third wave comes, at most about 53 seconds", "do": {"waitMs": 60000}, "withinMs": 60000, "expect": {"wave": 3, "hud.wave": "Wave 3 of 3"}, "stays": ["battle.lost", "hud.end.shown"], "picture": "Wave 3 of 3 in the HUD while the towers shoot at the UFOs"},
+    {"say": "Wait until the third wave is gone, at most about 27 seconds more", "do": {"waitMs": 60000}, "withinMs": 60000, "expect": {"battle.won": 1, "hud.end.shown": 1, "hud.end.title": "You won", "hud.end.health": "Health left: 7 of 10", "hud.end.destroyed": "UFOs destroyed: 22"}, "stays": ["battle.lost"], "picture": "A screen that says You won, Health left: 7 of 10, UFOs destroyed: 22, and a Play again button"},
+    {"say": "Click Play again", "do": {"click": "PlayAgainButton"}, "expect": {"restarts": 1, "goal.health": 10, "money": 50, "towers": 0, "enemies.destroyed": 0, "wave": 0, "battle.won": 0, "hud.end.shown": 0, "hud.start.shown": 1, "hud.health": "Health 10/10", "hud.money": "Money 50", "hud.wave": "Wave 0 of 3"}, "picture": "A fresh level: no towers, the character on 6,3, the start panel back"}
+  ]}
+]}
