@@ -463,6 +463,14 @@ MonoBehaviour:
   enemyModel: {fileID: 6291531667501682573, guid: 555a94cd6ee45e342b2954d6fd93886b, type: 3}
   enemyWidth: 0.6
   hoverHeight: 0.2
+  towerModel: {fileID: 919132149155446097, guid: ce8638053b5bd4c16a5260b5f98d829d, type: 3}
+  turretModel: {fileID: 919132149155446097, guid: bf744c0f7973bd8af97e9630c1e349da, type: 3}
+  towerWidth: 0.7
+  turretModelYaw: 0
+  turretTurnSpeed: 900
+  shotDuration: 0.12
+  shotColor: {r: 1, g: 0.9, b: 0.3, a: 1}
+  shotWidth: 0.06
 --- !u!4 &14222414
 Transform:
   m_ObjectHideFlags: 0

@@ -15,7 +15,13 @@ namespace RoboDefenders.Core
         private const double Radius = 0.5;
         private const double ArcLength = Math.PI / 4; // a quarter circle of radius 0.5
 
+        /// <summary>A step this close to the edge of a cell has crossed it: it absorbs the rounding of adding up steps.</summary>
+        private const double Edge = 1e-9;
+
         private readonly List<Piece> path;
+        /// <summary>Where each piece starts along the path: piece i crosses lane cell i.</summary>
+        private readonly double[] starts;
+        private readonly IReadOnlyList<Cell> cells;
         private readonly double length;
         /// <summary>Walked in double, so many small steps add up like one big one.</summary>
         private double walked;
@@ -28,13 +34,25 @@ namespace RoboDefenders.Core
         /// A null lane throws <see cref="ArgumentNullException"/>; a speed of 0 or less throws
         /// <see cref="ArgumentOutOfRangeException"/>.
         /// </summary>
-        public Enemy(Lane lane, float speed)
+        public Enemy(Lane lane, float speed) : this(lane, speed, BattleSettings.DefaultEnemyHealth)
+        {
+        }
+
+        /// <summary>As <see cref="Enemy(Lane, float)"/>, coming with this much health (a battle checked it is at least 1).</summary>
+        internal Enemy(Lane lane, float speed, int health)
         {
             if (lane == null) throw new ArgumentNullException(nameof(lane));
             if (!(speed > 0f) || float.IsInfinity(speed)) throw new ArgumentOutOfRangeException(nameof(speed), speed, "an enemy needs a speed above 0");
             Speed = speed;
+            Health = health;
+            cells = lane.Cells;
             path = BuildPath(lane);
-            foreach (var p in path) length += p.Length;
+            starts = new double[path.Count];
+            for (var i = 0; i < path.Count; i++)
+            {
+                starts[i] = length;
+                length += path[i].Length;
+            }
         }
 
         /// <summary>How fast this enemy walks along its path, in cells per second.</summary>
@@ -57,15 +75,25 @@ namespace RoboDefenders.Core
 
         /// <summary>
         /// The enemy's health: <see cref="BattleSettings.EnemyHealth"/> when it comes, less each hit, never below 0.
-        /// At 0 it is destroyed. Spec: Specs/tower.md. Stub: not built yet.
+        /// At 0 it is destroyed. Spec: Specs/tower.md.
         /// </summary>
-        public int Health => throw new NotImplementedException("Specs/tower.md");
+        public int Health { get; private set; }
 
         /// <summary>
-        /// The lane cell the enemy is crossing; exactly on the edge between two cells, the one it enters.
-        /// Spec: Specs/tower.md. Stub: not built yet.
+        /// The lane cell the enemy is crossing; exactly on the edge between two cells, the one it enters. Round a
+        /// corner, the corner cell for the whole quarter circle. Spec: Specs/tower.md.
         /// </summary>
-        public Cell Cell => throw new NotImplementedException("Specs/tower.md");
+        public Cell Cell => cells[piece];
+
+        /// <summary>Takes this much health (1 or more), never below 0. True if that left it at 0.</summary>
+        internal bool Hit(int damage)
+        {
+            Health = Math.Max(0, Health - damage);
+            return Health == 0;
+        }
+
+        /// <summary>Seconds of game time until this enemy enters the next lane cell; infinity on the goal's cell.</summary>
+        internal double SecondsToNextCell => piece < path.Count - 1 ? Math.Max(0.0, (starts[piece + 1] - walked) / Speed) : double.PositiveInfinity;
 
         /// <summary>True once the enemy stands on the centre of the goal.</summary>
         public bool ReachedGoal { get; private set; }
@@ -103,13 +131,8 @@ namespace RoboDefenders.Core
         /// <summary>Sets X, Y and Heading from <see cref="walked"/>.</summary>
         private void Place()
         {
-            var start = 0.0;
-            for (var i = 0; i < piece; i++) start += path[i].Length;
-            while (piece < path.Count - 1 && walked >= start + path[piece].Length)
-            {
-                start += path[piece].Length;
-                piece++;
-            }
+            while (piece < path.Count - 1 && walked >= starts[piece + 1] - Edge) piece++;
+            var start = starts[piece];
             var p = path[piece];
             var t = Math.Min(1.0, Math.Max(0.0, (walked - start) / p.Length));
             double x, y, heading;

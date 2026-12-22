@@ -115,16 +115,59 @@ namespace RoboDefenders.Editor
         /// <summary>
         /// Specs/tower.md. Play mode only. Calls BattleView.PlaceTower once on the cell. A tower that stands is read
         /// back (the count and its object) before success; a refusal also exits with success, with placed=false and
-        /// the reason, and a warning that says why in words. Stub: not built yet.
+        /// the reason, and a warning that says why in words.
         /// </summary>
         [CliCommand(Group, "place_tower", "Place a tower, for free, on a free cell of the level: not on the lane, not on another tower. Play mode only.")]
         internal static ExitCode PlaceTower(CommandContext cmd,
             [CliArg("x", "The cell's column, from 0 at the left", Required = true)] int x,
             [CliArg("y", "The cell's row, from 0 at the bottom", Required = true)] int y)
         {
-            cmd.Log.Error($"Placing a tower on {x},{y}: not built yet (Specs/tower.md).");
-            return ExitCode.Failed;
+            if (!Application.isPlaying)
+            {
+                cmd.Log.Error("Towers can only be placed in Play mode. Start it with 'editor.playmode start'.");
+                return ExitCode.Failed;
+            }
+            var views = UnityEngine.Object.FindObjectsByType<BattleView>();
+            if (views.Length != 1)
+            {
+                cmd.Log.Error($"The active scene '{SceneManager.GetActiveScene().name}' has {views.Length} BattleViews, not one. Load MainLevel first.");
+                return ExitCode.Failed;
+            }
+            var view = views[0];
+            var cell = new Cell(x, y);
+            var before = view.Towers;
+            var refusedBefore = view.TowersRefused;
+            var result = view.PlaceTower(cell);
+            if (result != TowerPlacement.Placed)
+            {
+                if (view.TowersRefused != refusedBefore + 1 || view.Towers != before)
+                {
+                    cmd.Log.Error($"The tower on {cell} was refused ({result}), but the refusals went from {refusedBefore} to {view.TowersRefused} and the towers from {before} to {view.Towers}.");
+                    return ExitCode.Failed;
+                }
+                cmd.Log.Warning(Why(cell, result));
+                cmd.Result.Write(new { placed = false, x, y, reason = result.ToString(), towers = view.Towers, refused = view.TowersRefused });
+                return ExitCode.Success;
+            }
+            var name = $"{BattleView.TowerName} {cell}";
+            var shown = UnityEngine.Object.FindObjectsByType<Transform>().Count(t => t.name == name && t.parent == null && t.gameObject.activeInHierarchy);
+            if (view.Towers != before + 1 || shown != 1)
+            {
+                cmd.Log.Error($"Placed a tower on {cell}, but the towers went from {before} to {view.Towers} and the scene has {shown} '{name}' objects, not one.");
+                return ExitCode.Failed;
+            }
+            cmd.Result.Write(new { placed = true, x, y, towers = view.Towers });
+            return ExitCode.Success;
         }
+
+        private static string Why(Cell cell, TowerPlacement refusal) => refusal switch
+        {
+            TowerPlacement.OutsideLevel => $"No tower placed: {cell} is outside the level, which is {Level.Main.Width} by {Level.Main.Height} cells.",
+            TowerPlacement.OnLane => $"No tower placed: {cell} is on the lane.",
+            TowerPlacement.OnTower => $"No tower placed: a tower already stands on {cell}.",
+            TowerPlacement.BattleOver => $"No tower placed on {cell}: the battle is over. Load the level again to restart.",
+            _ => $"No tower placed on {cell}: {refusal}.",
+        };
 
         private static int CountEnemyObjects() => UnityEngine.Object.FindObjectsByType<Transform>()
             .Count(t => t.name == BattleView.EnemyName && t.gameObject.activeInHierarchy);

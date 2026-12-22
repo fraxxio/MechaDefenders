@@ -13,6 +13,7 @@ namespace RoboDefenders.Core
         private const double Moment = 1e-9;
 
         private readonly List<Enemy> enemies = new List<Enemy>();
+        private readonly List<Tower> towers = new List<Tower>();
         private readonly int[] waveSizes;
 
         /// <summary>True from the start of a wave until all its enemies have come and the lane is empty.</summary>
@@ -57,6 +58,18 @@ namespace RoboDefenders.Core
                 throw new ArgumentOutOfRangeException(nameof(settings), settings.SpawnInterval, "the spawn interval must be above 0");
             if (!(settings.WaveBreak >= 0f) || float.IsInfinity(settings.WaveBreak))
                 throw new ArgumentOutOfRangeException(nameof(settings), settings.WaveBreak, "the wave break can't be below 0");
+            if (settings.TowerRange < 0)
+                throw new ArgumentOutOfRangeException(nameof(settings), settings.TowerRange, "the tower range can't be below 0");
+            if (!(settings.TowerFireInterval > 0f) || float.IsInfinity(settings.TowerFireInterval))
+                throw new ArgumentOutOfRangeException(nameof(settings), settings.TowerFireInterval, "the tower fire interval must be above 0");
+            if (settings.TowerDamage < 1)
+                throw new ArgumentOutOfRangeException(nameof(settings), settings.TowerDamage, "a tower's damage must be at least 1");
+            if (settings.EnemyHealth < 1)
+                throw new ArgumentOutOfRangeException(nameof(settings), settings.EnemyHealth, "an enemy's health must be at least 1");
+            TowerRange = settings.TowerRange;
+            TowerFireInterval = settings.TowerFireInterval;
+            TowerDamage = settings.TowerDamage;
+            EnemyHealth = settings.EnemyHealth;
             // Copied, so changing the settings later changes only battles made later.
             EnemySpeed = settings.EnemySpeed;
             StartingGoalHealth = settings.StartingGoalHealth;
@@ -108,7 +121,7 @@ namespace RoboDefenders.Core
 
         private bool Over => Phase == BattlePhase.Won || Phase == BattlePhase.Lost;
 
-        // Towers. Spec: Specs/tower.md. Stubs: not built yet.
+        // Towers. Spec: Specs/tower.md.
 
         /// <summary>
         /// A battle on this level's lane, with these numbers, where towers can stand on the level's free cells.
@@ -118,37 +131,58 @@ namespace RoboDefenders.Core
         /// interval of 0 or less or not finite, a damage below 1 or an enemy health below 1 with
         /// <see cref="ArgumentOutOfRangeException"/>.
         /// </summary>
-        public static Battle ForLevel(Level level, BattleSettings settings) => throw new NotImplementedException("Specs/tower.md");
+        public static Battle ForLevel(Level level, BattleSettings settings)
+        {
+            if (level == null) throw new ArgumentNullException(nameof(level));
+            return new Battle(level.Lane, settings) { Level = level };
+        }
 
         /// <summary>The level this battle was made with; null for a battle made with a lane alone.</summary>
-        public Level Level => throw new NotImplementedException("Specs/tower.md");
+        public Level Level { get; private set; }
 
         /// <summary>How many steps a tower of this battle reaches.</summary>
-        public int TowerRange => throw new NotImplementedException("Specs/tower.md");
+        public int TowerRange { get; }
 
         /// <summary>Seconds between two shots of the same tower in this battle.</summary>
-        public float TowerFireInterval => throw new NotImplementedException("Specs/tower.md");
+        public float TowerFireInterval { get; }
 
         /// <summary>How much health one shot takes in this battle.</summary>
-        public int TowerDamage => throw new NotImplementedException("Specs/tower.md");
+        public int TowerDamage { get; }
 
         /// <summary>The health every enemy of this battle comes with.</summary>
-        public int EnemyHealth => throw new NotImplementedException("Specs/tower.md");
+        public int EnemyHealth { get; }
 
         /// <summary>The towers standing, in the order they were placed.</summary>
-        public IReadOnlyList<Tower> Towers => throw new NotImplementedException("Specs/tower.md");
+        public IReadOnlyList<Tower> Towers => towers;
 
         /// <summary>How many placements this battle has refused.</summary>
-        public int TowersRefused => throw new NotImplementedException("Specs/tower.md");
+        public int TowersRefused { get; private set; }
 
         /// <summary>How many enemies towers have destroyed. A destroyed enemy is no longer in <see cref="Enemies"/>.</summary>
-        public int EnemiesDestroyed => throw new NotImplementedException("Specs/tower.md");
+        public int EnemiesDestroyed { get; private set; }
 
         /// <summary>
         /// Puts a tower on this cell, for free, and returns <see cref="TowerPlacement.Placed"/>; or places nothing,
-        /// counts the refusal in <see cref="TowersRefused"/> and returns why.
+        /// counts the refusal in <see cref="TowersRefused"/> and returns why. It starts nothing; a tower placed with
+        /// an enemy in reach fires at the next <see cref="Advance"/>.
         /// </summary>
-        public TowerPlacement PlaceTower(Cell cell) => throw new NotImplementedException("Specs/tower.md");
+        public TowerPlacement PlaceTower(Cell cell)
+        {
+            var result = Placement(cell);
+            if (result == TowerPlacement.Placed) towers.Add(new Tower(this, cell));
+            else TowersRefused++;
+            return result;
+        }
+
+        private TowerPlacement Placement(Cell cell)
+        {
+            if (Over) return TowerPlacement.BattleOver;
+            if (Level == null || !Level.Contains(cell)) return TowerPlacement.OutsideLevel;
+            if (Lane.Contains(cell)) return TowerPlacement.OnLane;
+            foreach (var tower in towers)
+                if (tower.Cell == cell) return TowerPlacement.OnTower;
+            return TowerPlacement.Placed;
+        }
 
         /// <summary>
         /// Starts the waves: the first wave starts at once, and its first enemy comes at once. True if it started them;
@@ -169,7 +203,7 @@ namespace RoboDefenders.Core
         public Enemy SendEnemy()
         {
             if (Over) return null;
-            var enemy = new Enemy(Lane, EnemySpeed);
+            var enemy = NewEnemy();
             enemies.Add(enemy);
             return enemy;
         }
@@ -191,6 +225,7 @@ namespace RoboDefenders.Core
                 var step = Math.Min(left, UntilNextEvent());
                 if (step < 0.0) step = 0.0;
                 foreach (var enemy in enemies) enemy.Walk(step);
+                foreach (var tower in towers) tower.Wait(step);
                 if (inWave && spawned < waveSizes[Wave - 1]) spawnLeft -= step;
                 else if (Phase == BattlePhase.Running && !inWave) breakLeft -= step;
                 left -= step;
@@ -203,15 +238,26 @@ namespace RoboDefenders.Core
         private double UntilNextEvent()
         {
             var next = double.PositiveInfinity;
-            foreach (var enemy in enemies) next = Math.Min(next, enemy.SecondsToGoal);
+            foreach (var enemy in enemies)
+            {
+                next = Math.Min(next, enemy.SecondsToGoal);
+                // Entering a cell can bring it in or out of a tower's reach.
+                if (towers.Count > 0) next = Math.Min(next, enemy.SecondsToNextCell);
+            }
+            foreach (var tower in towers)
+                if (tower.Reload > Moment) next = Math.Min(next, tower.Reload);
             if (inWave && spawned < waveSizes[Wave - 1]) next = Math.Min(next, spawnLeft);
             else if (Phase == BattlePhase.Running && !inWave) next = Math.Min(next, breakLeft);
             return next;
         }
 
-        /// <summary>Handles everything that happens at the present moment: arrivals, a loss, new enemies, the end of a wave or a break, a win.</summary>
+        /// <summary>
+        /// Handles everything that happens at the present moment: arrivals, a loss, new enemies, shots, the end of a
+        /// wave or a break, a win.
+        /// </summary>
         private void Settle()
         {
+            // An enemy on the goal is gone before any tower can shoot it, even at the same moment.
             for (var i = 0; i < enemies.Count; i++)
             {
                 if (!enemies[i].ReachedGoal) continue;
@@ -224,24 +270,40 @@ namespace RoboDefenders.Core
                 Phase = BattlePhase.Lost;
                 return;
             }
-            if (Phase != BattlePhase.Running) return;
-            if (inWave && spawned < waveSizes[Wave - 1] && spawnLeft <= Moment)
+            // One thing can lead to another at the same moment (a new enemy in reach is shot and destroyed, so the
+            // wave is gone and the break starts), so this repeats until nothing more happens. It ends: a tower fires
+            // at most once before it reloads, and a spawn or the start of a wave sets a timer above 0.
+            bool changed;
+            do
             {
-                enemies.Add(new Enemy(Lane, EnemySpeed));
-                spawned++;
-                spawnLeft += SpawnInterval;
-            }
-            if (inWave && spawned == waveSizes[Wave - 1] && enemies.Count == 0)
-            {
-                inWave = false;
-                if (Wave == WaveCount)
+                changed = false;
+                var running = Phase == BattlePhase.Running;
+                if (running && inWave && spawned < waveSizes[Wave - 1] && spawnLeft <= Moment)
                 {
-                    Phase = BattlePhase.Won;
-                    return;
+                    enemies.Add(NewEnemy());
+                    spawned++;
+                    spawnLeft += SpawnInterval;
+                    changed = true;
                 }
-                breakLeft = WaveBreak;
-            }
-            if (!inWave && breakLeft <= Moment) StartWave(Wave + 1);
+                if (Fire()) changed = true;
+                if (!running) return;
+                if (inWave && spawned == waveSizes[Wave - 1] && enemies.Count == 0)
+                {
+                    inWave = false;
+                    if (Wave == WaveCount)
+                    {
+                        Phase = BattlePhase.Won;
+                        return;
+                    }
+                    breakLeft = WaveBreak;
+                    changed = true;
+                }
+                if (!inWave && breakLeft <= Moment)
+                {
+                    StartWave(Wave + 1);
+                    changed = true;
+                }
+            } while (changed);
         }
 
         /// <summary>Starts this wave: its first enemy comes at once.</summary>
@@ -249,9 +311,31 @@ namespace RoboDefenders.Core
         {
             Wave = wave;
             inWave = true;
-            enemies.Add(new Enemy(Lane, EnemySpeed));
+            enemies.Add(NewEnemy());
             spawned = 1;
             spawnLeft = SpawnInterval;
+        }
+
+        private Enemy NewEnemy() => new Enemy(Lane, EnemySpeed, EnemyHealth);
+
+        /// <summary>
+        /// Every ready tower with a target fires, in the order they were placed. An enemy at 0 health leaves the lane
+        /// at once, so the towers after it aim at the next one in reach or hold their shot.
+        /// </summary>
+        /// <returns>True if any tower fired.</returns>
+        private bool Fire()
+        {
+            var fired = false;
+            foreach (var tower in towers)
+            {
+                var hit = tower.Fire(Moment, TowerDamage, TowerFireInterval);
+                if (hit == null) continue;
+                fired = true;
+                if (hit.Health > 0) continue;
+                enemies.Remove(hit);
+                EnemiesDestroyed++;
+            }
+            return fired;
         }
     }
 
