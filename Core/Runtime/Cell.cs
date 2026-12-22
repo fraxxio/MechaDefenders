@@ -23,6 +23,12 @@ namespace RoboDefenders.Core
             _ => throw new ArgumentOutOfRangeException(nameof(d), d, null),
         };
 
+        /// <summary>
+        /// How many steps apart this cell and <paramref name="other"/> are. One step goes one cell left, right,
+        /// up or down, never diagonally; nothing on the grid blocks a step. See Specs/cell-distance.md.
+        /// </summary>
+        public int DistanceTo(Cell other) => throw new NotImplementedException();
+
         public bool Equals(Cell o) => X == o.X && Y == o.Y;
         public override bool Equals(object obj) => obj is Cell o && Equals(o);
         public override int GetHashCode() => (X * 397) ^ Y;
