@@ -6,7 +6,7 @@ namespace RoboDefenders.Core
     /// <summary>
     /// The numbers of the character's movement, all in one place. A <see cref="Battle"/> made with
     /// <see cref="Battle.ForLevel(Level, BattleSettings, PlayerSettings)"/> gives its <see cref="Player"/> a copy:
-    /// changing these afterwards changes only battles made afterwards. Spec: Specs/move.md.
+    /// changing these afterwards changes only battles made afterwards. Specs: Specs/move.md, Specs/build-tower.md.
     /// </summary>
     /// <remarks>
     /// In the running game the numbers come from the MoveSettings asset (Assets/Game/Runtime/MoveSettings.cs),
@@ -49,6 +49,36 @@ namespace RoboDefenders.Core
         /// <paramref name="problems"/> has one line for each number replaced, naming the member (such as "Radius"),
         /// the value given and the value used. Spec: Specs/build-tower.md.
         /// </summary>
-        public PlayerSettings Usable(out IReadOnlyList<string> problems) => throw new NotImplementedException();
+        public PlayerSettings Usable(out IReadOnlyList<string> problems)
+        {
+            var found = new List<string>();
+            float Use(string name, float given, bool usable, float standard)
+            {
+                if (usable) return given;
+                found.Add(FormattableString.Invariant($"{name} can't be {given}; {standard} is used instead"));
+                return standard;
+            }
+            var copy = new PlayerSettings
+            {
+                Speed = Use(nameof(Speed), Speed, AboveZero(Speed), DefaultSpeed),
+                SpeedUpTime = Use(nameof(SpeedUpTime), SpeedUpTime, ZeroOrMore(SpeedUpTime), DefaultSpeedUpTime),
+                SlowDownTime = Use(nameof(SlowDownTime), SlowDownTime, ZeroOrMore(SlowDownTime), DefaultSlowDownTime),
+                TurnSpeed = Use(nameof(TurnSpeed), TurnSpeed, AboveZero(TurnSpeed), DefaultTurnSpeed),
+                Radius = Use(nameof(Radius), Radius, FitsInCell(Radius), DefaultRadius),
+            };
+            problems = found;
+            return copy;
+        }
+
+        // Which numbers a battle takes: the one rule for refusing them (Player.Check) and for replacing them (Usable).
+
+        /// <summary>True for a finite number above 0: a speed.</summary>
+        internal static bool AboveZero(float value) => value > 0f && !float.IsInfinity(value);
+
+        /// <summary>True for a finite number of 0 or more: a time.</summary>
+        internal static bool ZeroOrMore(float value) => value >= 0f && !float.IsInfinity(value);
+
+        /// <summary>True for a radius above 0 and below half a cell.</summary>
+        internal static bool FitsInCell(float radius) => radius > 0f && radius < 0.5f;
     }
 }

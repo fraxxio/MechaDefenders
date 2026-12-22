@@ -38,6 +38,11 @@ namespace RoboDefenders.Game
         {
             if (gameObject.name != ObjectName) Debug.LogWarning($"PlayerView is on '{gameObject.name}'; name it '{ObjectName}'.", this);
             if (settings == null) Debug.LogError("PlayerView has no MoveSettings; set it to the MoveSettings asset.", this);
+            else
+            {
+                // Once per level start; the level goes on with the numbers used instead. Spec: Specs/build-tower.md.
+                foreach (var problem in settings.Problems()) Debug.LogWarning($"{nameof(MoveSettings)}: {problem}.", settings);
+            }
             battleView = FindAnyObjectByType<BattleView>();
             if (battleView == null) Debug.LogError("PlayerView found no BattleView, so there is no character to show.", this);
             input = FindAnyObjectByType<GameInput>();

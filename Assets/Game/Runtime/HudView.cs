@@ -14,6 +14,7 @@ namespace RoboDefenders.Game
     /// The UI is made when the level starts, on a canvas that counts 1000 units along the screen's shorter side, so
     /// every size below is a part of that side and the layout reads the same on a desktop, a tablet or a phone.
     /// The HUD sits in the top corners and the start panel along the bottom: both stay out of the middle.
+    /// The <see cref="BuildView"/> puts the Build button, the price and its message on the same canvas, with the parts made here.
     /// </remarks>
     public sealed class HudView : MonoBehaviour
     {
@@ -51,7 +52,7 @@ namespace RoboDefenders.Game
         private const float Shorter = 1000f;
 
         [SerializeField, TextArea] private string instructions =
-            "Keep the UFOs from the goal. Walk with WASD. Press Start or Enter to send the first wave.";
+            "Keep the UFOs from the goal. Walk with WASD. Build a tower in front of you with E or the Build button. Press Start or Enter to send the first wave.";
         [SerializeField] private Color textColor = Color.white;
         [SerializeField] private Color outlineColor = new Color(0f, 0f, 0f, 0.85f);
         [SerializeField] private Color panelColor = new Color(0.08f, 0.1f, 0.16f, 0.8f);
@@ -59,16 +60,26 @@ namespace RoboDefenders.Game
         [SerializeField] private Color buttonTextColor = Color.white;
         /// <summary>Size of the HUD's letters, in thousandths of the screen's shorter side.</summary>
         [SerializeField, Range(30, 80)] private int hudFontSize = 44;
+        /// <summary>Size of the letters of the price and the message, in thousandths of the screen's shorter side.</summary>
+        [SerializeField, Range(30, 44)] private int messageFontSize = 40;
         /// <summary>Size of the start panel's letters, in thousandths of the screen's shorter side.</summary>
         [SerializeField, Range(30, 60)] private int panelFontSize = 34;
         /// <summary>Size of the end title's letters, in thousandths of the screen's shorter side.</summary>
         [SerializeField, Range(85, 160)] private int titleFontSize = 100;
+        /// <summary>How long a message shows, such as why a tower wasn't built, in seconds of real time.</summary>
+        [SerializeField, Range(0.5f, 10f)] private float messageSeconds = 2f;
 
         private BattleView battleView;
         private Font font;
         private Text health, money, wave, endTitle, endHealth, endDestroyed;
         private GameObject startPanel, endPanel;
         private RectTransform canvasRect;
+
+        /// <summary>How long a message shows, in seconds of real time. Spec: Specs/build-tower.md.</summary>
+        public float MessageSeconds => messageSeconds;
+
+        /// <summary>The canvas of the HUD, there once this view is awake.</summary>
+        internal Transform Root => canvasRect;
 
         private void Awake()
         {
@@ -104,7 +115,7 @@ namespace RoboDefenders.Game
             Set(endDestroyed, HudText.Destroyed(battle));
         }
 
-        private static void Set(Text text, string words)
+        internal static void Set(Text text, string words)
         {
             if (text.text != words) text.text = words;
         }
@@ -124,7 +135,7 @@ namespace RoboDefenders.Game
         }
 
         /// <summary>Leaves no button selected, so no Submit key can press it later.</summary>
-        private static void ClearSelection()
+        internal static void ClearSelection()
         {
             var events = UnityEngine.EventSystems.EventSystem.current;
             if (events != null) events.SetSelectedGameObject(null);
@@ -188,6 +199,9 @@ namespace RoboDefenders.Game
             return panel;
         }
 
+        /// <summary>A text that looks like the HUD's, in slightly smaller letters: the price or the message.</summary>
+        internal Text MakeText(string name, Transform parent, TextAnchor alignment) => Label(name, parent, messageFontSize, FontStyle.Bold, alignment, textColor);
+
         private Text Label(string name, Transform parent, int size, FontStyle style, TextAnchor alignment, Color color)
         {
             var o = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Text));
@@ -208,7 +222,7 @@ namespace RoboDefenders.Game
             return text;
         }
 
-        private Button MakeButton(string name, string words, Transform parent)
+        internal Button MakeButton(string name, string words, Transform parent)
         {
             var o = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
             o.transform.SetParent(parent, false);
@@ -225,7 +239,7 @@ namespace RoboDefenders.Game
             return button;
         }
 
-        private static void Place(RectTransform rect, Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot, Vector2 position, Vector2 size)
+        internal static void Place(RectTransform rect, Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot, Vector2 position, Vector2 size)
         {
             rect.anchorMin = anchorMin;
             rect.anchorMax = anchorMax;

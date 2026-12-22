@@ -140,9 +140,17 @@ namespace RoboDefenders.Game
         public int TowerCost => battle.TowerCost;
 
         /// <summary>Asks the battle to put a tower on this cell, and shows it if it stands. Returns what the battle did.</summary>
-        public TowerPlacement PlaceTower(Cell cell)
+        public TowerPlacement PlaceTower(Cell cell) => ShowPlacement(battle.PlaceTower(cell));
+
+        /// <summary>
+        /// Asks the battle to build a tower in front of the character, and shows it if it stands. Returns what the
+        /// battle did. Spec: Specs/build-tower.md.
+        /// </summary>
+        public TowerPlacement BuildTower() => ShowPlacement(battle.BuildTower());
+
+        /// <summary>Shows the tower the battle just placed, or keeps why it refused.</summary>
+        private TowerPlacement ShowPlacement(TowerPlacement result)
         {
-            var result = battle.PlaceTower(cell);
             if (result != TowerPlacement.Placed)
             {
                 LastRefusal = result;

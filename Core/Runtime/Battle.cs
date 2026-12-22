@@ -5,12 +5,16 @@ namespace RoboDefenders.Core
 {
     /// <summary>
     /// The enemies on a lane, the health of its goal, the waves that bring enemies, and whether the battle is won
-    /// or lost, and the player's money. Specs: Specs/enemy-walk.md, Specs/waves.md, Specs/tower.md, Specs/money.md.
+    /// or lost, and the player's money. Specs: Specs/enemy-walk.md, Specs/waves.md, Specs/tower.md, Specs/money.md,
+    /// Specs/build-tower.md.
     /// </summary>
     public sealed class Battle
     {
         /// <summary>A timer this close to 0 has run out: it absorbs the rounding of adding up steps of time.</summary>
         private const double Moment = 1e-9;
+
+        /// <summary>A cell outside every level: where a battle with no character would build.</summary>
+        private static readonly Cell NoCell = new Cell(-1, -1);
 
         private readonly List<Enemy> enemies = new List<Enemy>();
         private readonly List<Tower> towers = new List<Tower>();
@@ -192,13 +196,13 @@ namespace RoboDefenders.Core
         /// What <see cref="PlaceTower"/> would return for this cell now, without placing, spending or counting
         /// anything. Spec: Specs/build-tower.md.
         /// </summary>
-        public TowerPlacement CanPlaceTower(Cell cell) => throw new NotImplementedException();
+        public TowerPlacement CanPlaceTower(Cell cell) => Placement(cell);
 
         /// <summary>
         /// Builds a tower on the character's <see cref="Player.BuildCell"/>, exactly as <see cref="PlaceTower"/> does
         /// there. With no character, refuses as <see cref="TowerPlacement.OutsideLevel"/>. Spec: Specs/build-tower.md.
         /// </summary>
-        public TowerPlacement BuildTower() => throw new NotImplementedException();
+        public TowerPlacement BuildTower() => PlaceTower(Player != null ? Player.BuildCell : NoCell);
 
         /// <summary>How many enemies towers have destroyed. A destroyed enemy is no longer in <see cref="Enemies"/>.</summary>
         public int EnemiesDestroyed { get; private set; }
@@ -207,7 +211,7 @@ namespace RoboDefenders.Core
         /// Puts a tower on this cell for <see cref="TowerCost"/> and returns <see cref="TowerPlacement.Placed"/>; or
         /// places nothing, spends nothing, counts the refusal in <see cref="TowersRefused"/> and returns why. The
         /// cell's reasons and <see cref="TowerPlacement.BattleOver"/> come before <see cref="TowerPlacement.NotEnoughMoney"/>. It starts nothing; a tower placed with
-        /// an enemy in reach fires at the next <see cref="Advance"/>.
+        /// an enemy in reach fires at the next <see cref="Advance"/> that lets time pass.
         /// </summary>
         public TowerPlacement PlaceTower(Cell cell)
         {
@@ -308,11 +312,13 @@ namespace RoboDefenders.Core
         /// Lets this many seconds of game time pass: enemies walk, waves bring enemies, breaks run out. Each enemy
         /// that reaches the goal leaves <see cref="Enemies"/> and costs the goal <see cref="HealthCostPerEnemy"/>.
         /// The moment the battle is won or lost, everything stops, also if the step went further. Negative time
-        /// throws <see cref="ArgumentOutOfRangeException"/> and changes nothing.
+        /// throws <see cref="ArgumentOutOfRangeException"/> and changes nothing. With no time (0, as while the game is
+        /// paused) nothing happens either: no tower fires, also one just placed.
         /// </summary>
         public void Advance(float seconds)
         {
             if (!(seconds >= 0f)) throw new ArgumentOutOfRangeException(nameof(seconds), seconds, "time can't run backwards");
+            if (seconds == 0f) return;
             // The step is cut at every moment something happens (an arrival, a new enemy, the end of a break), so
             // one big step ends where many small ones do.
             double left = seconds;

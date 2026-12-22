@@ -3,9 +3,9 @@ using System;
 namespace RoboDefenders.Core
 {
     /// <summary>
-    /// The words the HUD, the start panel and the end screen show, made from what a <see cref="Battle"/> holds now.
+    /// The words the HUD, the start panel, the end screen and building show, made from what a <see cref="Battle"/> holds now.
     /// The view only shows them. Every number comes from the battle, never from a constant here.
-    /// Each method throws <see cref="ArgumentNullException"/> for a null battle. Spec: Specs/hud.md.
+    /// Each method throws <see cref="ArgumentNullException"/> for a null battle. Specs: Specs/hud.md, Specs/build-tower.md.
     /// </summary>
     public static class HudText
     {
@@ -17,13 +17,30 @@ namespace RoboDefenders.Core
         }
 
         /// <summary>The price of a tower, such as "Tower 20" (<see cref="Battle.TowerCost"/>). Spec: Specs/build-tower.md.</summary>
-        public static string Price(Battle battle) => throw new NotImplementedException();
+        public static string Price(Battle battle)
+        {
+            Check(battle);
+            return $"Tower {battle.TowerCost}";
+        }
 
         /// <summary>
         /// Why a tower was not built, as a short message, or "" for <see cref="TowerPlacement.Placed"/>.
         /// Spec: Specs/build-tower.md.
         /// </summary>
-        public static string Refusal(Battle battle, TowerPlacement placement) => throw new NotImplementedException();
+        public static string Refusal(Battle battle, TowerPlacement placement)
+        {
+            Check(battle);
+            switch (placement)
+            {
+                case TowerPlacement.BattleOver: return "The battle is over";
+                case TowerPlacement.OutsideLevel: return "Can't build outside the level";
+                case TowerPlacement.OnLane: return "Can't build on the lane";
+                case TowerPlacement.OnTower: return "A tower already stands there";
+                case TowerPlacement.OnPlayer: return "The character stands there";
+                case TowerPlacement.NotEnoughMoney: return $"Not enough money: a tower costs {battle.TowerCost}, you have {battle.Money}";
+                default: return "";
+            }
+        }
 
         /// <summary>The player's money, such as "Money 50".</summary>
         public static string Money(Battle battle)

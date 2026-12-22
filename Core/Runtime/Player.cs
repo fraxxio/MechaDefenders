@@ -54,15 +54,15 @@ namespace RoboDefenders.Core
         internal static void Check(PlayerSettings settings)
         {
             if (settings == null) throw new ArgumentNullException(nameof(settings));
-            if (!(settings.Speed > 0f) || float.IsInfinity(settings.Speed))
+            if (!PlayerSettings.AboveZero(settings.Speed))
                 throw new ArgumentOutOfRangeException(nameof(settings), settings.Speed, "the character's speed must be above 0");
-            if (!(settings.SpeedUpTime >= 0f) || float.IsInfinity(settings.SpeedUpTime))
+            if (!PlayerSettings.ZeroOrMore(settings.SpeedUpTime))
                 throw new ArgumentOutOfRangeException(nameof(settings), settings.SpeedUpTime, "the speed-up time can't be below 0");
-            if (!(settings.SlowDownTime >= 0f) || float.IsInfinity(settings.SlowDownTime))
+            if (!PlayerSettings.ZeroOrMore(settings.SlowDownTime))
                 throw new ArgumentOutOfRangeException(nameof(settings), settings.SlowDownTime, "the slow-down time can't be below 0");
-            if (!(settings.TurnSpeed > 0f) || float.IsInfinity(settings.TurnSpeed))
+            if (!PlayerSettings.AboveZero(settings.TurnSpeed))
                 throw new ArgumentOutOfRangeException(nameof(settings), settings.TurnSpeed, "the turning speed must be above 0");
-            if (!(settings.Radius > 0f && settings.Radius < 0.5f))
+            if (!PlayerSettings.FitsInCell(settings.Radius))
                 throw new ArgumentOutOfRangeException(nameof(settings), settings.Radius, "the radius must be above 0 and below half a cell");
         }
 
@@ -108,7 +108,21 @@ namespace RoboDefenders.Core
         /// directions (exactly halfway goes clockwise), the first cell from <see cref="Cell"/> its body doesn't cover.
         /// It may lie outside the level. Spec: Specs/build-tower.md.
         /// </summary>
-        public Cell BuildCell => throw new NotImplementedException();
+        public Cell BuildCell
+        {
+            get
+            {
+                // Quarter turns clockwise from +Y; adding 45 before rounding down sends exactly halfway clockwise.
+                var quarter = (int)Math.Floor((Facing + 45.0) / 90.0) % 4;
+                var stepX = quarter == 1 ? 1 : quarter == 3 ? -1 : 0;
+                var stepY = quarter == 0 ? 1 : quarter == 2 ? -1 : 0;
+                var cell = Cell;
+                // Ends at once or one cell on: the body is less than a cell wide.
+                do cell = new Cell(cell.X + stepX, cell.Y + stepY);
+                while (Covers(cell));
+                return cell;
+            }
+        }
 
         /// <summary>True if its body overlaps this cell's square by more than touching it.</summary>
         public bool Covers(Cell cell)
