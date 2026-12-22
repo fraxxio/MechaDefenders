@@ -72,6 +72,17 @@ namespace RoboDefenders.Editor
             return ExitCode.Failed;
         }
 
+        /// <summary>
+        /// Specs/enemy-walk.md. Stub: sends nothing yet. When built, it refuses outside Play mode or without a
+        /// BattleView, calls BattleView.SendEnemy() once, and reads the new enemy back before it reports success.
+        /// </summary>
+        [CliCommand(Group, "send_enemy", "Send one enemy from the spawn down the lane. Play mode only.")]
+        internal static ExitCode SendEnemy(CommandContext cmd)
+        {
+            cmd.Result.Write(new { sent = 0 });
+            return ExitCode.Success;
+        }
+
         [CliCommand(Group, "load_scene", "Load a scene from the build settings by name, in Edit or Play mode. In Edit mode, refuses if the open scene has unsaved changes.", Effect = CommandEffect.Idempotent)]
         internal static async Task<ExitCode> LoadScene(CommandContext cmd, [CliArg("name", "Scene name without folder or extension, such as MainLevel", Required = true)] string name)
         {

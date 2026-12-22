@@ -44,6 +44,12 @@ namespace RoboDefenders.Game
             // Game time stands still while paused; real time goes on. Seconds since Play mode started.
             Add("time.game", Application.isPlaying ? Round(Time.time) : 0);
             Add("time.real", Application.isPlaying ? Round(Time.unscaledTime) : 0);
+            // Specs/enemy-walk.md. Outside Play mode all four are 0.
+            var battle = Application.isPlaying ? Object.FindAnyObjectByType<BattleView>() : null;
+            Add("goal.health", battle != null ? battle.GoalHealth : 0);
+            Add("enemies", battle != null ? battle.EnemiesOnLane : 0);
+            Add("enemies.arrived", battle != null ? battle.EnemiesArrived : 0);
+            Add("enemies.lead", battle != null ? Round(battle.LeadWalked) : 0);
             state = text.ToString().TrimEnd('\n');
             return true;
         }

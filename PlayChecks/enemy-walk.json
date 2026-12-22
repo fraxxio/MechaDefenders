@@ -1,0 +1,19 @@
+{"checks": [
+  {"name": "An enemy walks the lane to the goal", "scene": "MainLevel", "steps": [
+    {"say": "Send one enemy", "do": {"command": "game send_enemy"}, "expect": {"enemies": 1, "goal.health": 10}, "picture": "A UFO on the spawn at the start of the lane"},
+    {"say": "Wait 2 seconds: it walks up the lane and round the first corner", "do": {"waitMs": 2000}, "expect": {"enemies.lead": {"rises": 3}}, "stays": ["enemies", "goal.health"], "picture": "The UFO at or just past the first corner, on the lane"},
+    {"say": "Wait until it reaches the goal", "do": {"waitMs": 16000}, "withinMs": 16000, "expect": {"enemies": 0, "enemies.arrived": 1, "goal.health": 9}, "picture": "The UFO is gone; the goal is empty"}
+  ]},
+  {"name": "Each send adds one more enemy", "scene": "MainLevel", "steps": [
+    {"say": "Send one enemy", "do": {"command": "game send_enemy"}, "expect": {"enemies": 1}},
+    {"say": "Wait a second", "do": {"waitMs": 1000}, "expect": {"enemies.lead": {"rises": 1}}, "stays": ["enemies"]},
+    {"say": "Send another", "do": {"command": "game send_enemy"}, "expect": {"enemies": 2}, "stays": ["goal.health"], "picture": "Two UFOs: one on the spawn, one a little way up the lane"}
+  ]},
+  {"name": "An enemy stands still while paused", "scene": "MainLevel", "steps": [
+    {"say": "Send one enemy", "do": {"command": "game send_enemy"}, "expect": {"enemies": 1}},
+    {"say": "Pause with P", "do": {"key": "P"}, "expect": {"paused": 1}},
+    {"say": "Wait a moment: the enemy does not move", "do": {"waitMs": 1500}, "expect": {"time.real": {"rises": 1}}, "stays": ["enemies.lead", "enemies"], "picture": "PAUSED, and the UFO stands on the lane"},
+    {"say": "Press P to go on", "do": {"key": "P"}, "expect": {"paused": 0}},
+    {"say": "Wait a moment: it walks on", "do": {"waitMs": 1500}, "expect": {"enemies.lead": {"rises": 1}}, "stays": ["enemies"]}
+  ]}
+]}

@@ -1,0 +1,8 @@
+{
+  "name": "RoboDefenders.EnemyWalkPlayTests",
+  "references": ["RoboDefenders.Core", "RoboDefenders.Game", "Unity.InputSystem", "UnityEngine.TestRunner"],
+  "overrideReferences": true,
+  "precompiledReferences": ["nunit.framework.dll"],
+  "autoReferenced": false,
+  "defineConstraints": ["UNITY_INCLUDE_TESTS"]
+}
