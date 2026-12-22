@@ -108,6 +108,48 @@ namespace RoboDefenders.Core
 
         private bool Over => Phase == BattlePhase.Won || Phase == BattlePhase.Lost;
 
+        // Towers. Spec: Specs/tower.md. Stubs: not built yet.
+
+        /// <summary>
+        /// A battle on this level's lane, with these numbers, where towers can stand on the level's free cells.
+        /// (A factory rather than a constructor, so that <c>new Battle(null, settings)</c> stays unambiguous.)
+        /// Refuses what <see cref="Battle(Lane, BattleSettings)"/> refuses, and a null level with
+        /// <see cref="ArgumentNullException"/>. Every constructor also refuses a tower range below 0, a fire
+        /// interval of 0 or less or not finite, a damage below 1 or an enemy health below 1 with
+        /// <see cref="ArgumentOutOfRangeException"/>.
+        /// </summary>
+        public static Battle ForLevel(Level level, BattleSettings settings) => throw new NotImplementedException("Specs/tower.md");
+
+        /// <summary>The level this battle was made with; null for a battle made with a lane alone.</summary>
+        public Level Level => throw new NotImplementedException("Specs/tower.md");
+
+        /// <summary>How many steps a tower of this battle reaches.</summary>
+        public int TowerRange => throw new NotImplementedException("Specs/tower.md");
+
+        /// <summary>Seconds between two shots of the same tower in this battle.</summary>
+        public float TowerFireInterval => throw new NotImplementedException("Specs/tower.md");
+
+        /// <summary>How much health one shot takes in this battle.</summary>
+        public int TowerDamage => throw new NotImplementedException("Specs/tower.md");
+
+        /// <summary>The health every enemy of this battle comes with.</summary>
+        public int EnemyHealth => throw new NotImplementedException("Specs/tower.md");
+
+        /// <summary>The towers standing, in the order they were placed.</summary>
+        public IReadOnlyList<Tower> Towers => throw new NotImplementedException("Specs/tower.md");
+
+        /// <summary>How many placements this battle has refused.</summary>
+        public int TowersRefused => throw new NotImplementedException("Specs/tower.md");
+
+        /// <summary>How many enemies towers have destroyed. A destroyed enemy is no longer in <see cref="Enemies"/>.</summary>
+        public int EnemiesDestroyed => throw new NotImplementedException("Specs/tower.md");
+
+        /// <summary>
+        /// Puts a tower on this cell, for free, and returns <see cref="TowerPlacement.Placed"/>; or places nothing,
+        /// counts the refusal in <see cref="TowersRefused"/> and returns why.
+        /// </summary>
+        public TowerPlacement PlaceTower(Cell cell) => throw new NotImplementedException("Specs/tower.md");
+
         /// <summary>
         /// Starts the waves: the first wave starts at once, and its first enemy comes at once. True if it started them;
         /// false, changing nothing, once they have started or the battle is over.

@@ -56,6 +56,12 @@ namespace RoboDefenders.Game
             Add("waves", battle != null ? battle.WaveCount : 0);
             Add("battle.won", battle != null && battle.Phase == RoboDefenders.Core.BattlePhase.Won ? 1 : 0);
             Add("battle.lost", battle != null && battle.Phase == RoboDefenders.Core.BattlePhase.Lost ? 1 : 0);
+            // Specs/tower.md. Outside Play mode the numbers are 0 and the refusal is none.
+            Add("towers", battle != null ? battle.Towers : 0);
+            Add("towers.refused", battle != null ? battle.TowersRefused : 0);
+            Add("towers.refusal", battle != null && battle.LastRefusal.HasValue ? battle.LastRefusal.Value.ToString() : "none");
+            Add("shots", battle != null ? battle.Shots : 0);
+            Add("enemies.destroyed", battle != null ? battle.EnemiesDestroyed : 0);
             state = text.ToString().TrimEnd('\n');
             return true;
         }

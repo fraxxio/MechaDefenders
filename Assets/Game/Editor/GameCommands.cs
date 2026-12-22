@@ -112,6 +112,20 @@ namespace RoboDefenders.Editor
             return ExitCode.Success;
         }
 
+        /// <summary>
+        /// Specs/tower.md. Play mode only. Calls BattleView.PlaceTower once on the cell. A tower that stands is read
+        /// back (the count and its object) before success; a refusal also exits with success, with placed=false and
+        /// the reason, and a warning that says why in words. Stub: not built yet.
+        /// </summary>
+        [CliCommand(Group, "place_tower", "Place a tower, for free, on a free cell of the level: not on the lane, not on another tower. Play mode only.")]
+        internal static ExitCode PlaceTower(CommandContext cmd,
+            [CliArg("x", "The cell's column, from 0 at the left", Required = true)] int x,
+            [CliArg("y", "The cell's row, from 0 at the bottom", Required = true)] int y)
+        {
+            cmd.Log.Error($"Placing a tower on {x},{y}: not built yet (Specs/tower.md).");
+            return ExitCode.Failed;
+        }
+
         private static int CountEnemyObjects() => UnityEngine.Object.FindObjectsByType<Transform>()
             .Count(t => t.name == BattleView.EnemyName && t.gameObject.activeInHierarchy);
 

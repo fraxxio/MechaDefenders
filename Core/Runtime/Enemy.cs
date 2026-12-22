@@ -55,6 +55,18 @@ namespace RoboDefenders.Core
         /// <summary>The length of the whole path from the spawn's centre to the goal's centre, in cells.</summary>
         public float PathLength => (float)length;
 
+        /// <summary>
+        /// The enemy's health: <see cref="BattleSettings.EnemyHealth"/> when it comes, less each hit, never below 0.
+        /// At 0 it is destroyed. Spec: Specs/tower.md. Stub: not built yet.
+        /// </summary>
+        public int Health => throw new NotImplementedException("Specs/tower.md");
+
+        /// <summary>
+        /// The lane cell the enemy is crossing; exactly on the edge between two cells, the one it enters.
+        /// Spec: Specs/tower.md. Stub: not built yet.
+        /// </summary>
+        public Cell Cell => throw new NotImplementedException("Specs/tower.md");
+
         /// <summary>True once the enemy stands on the centre of the goal.</summary>
         public bool ReachedGoal { get; private set; }
 

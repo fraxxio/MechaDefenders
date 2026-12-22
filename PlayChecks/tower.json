@@ -1,0 +1,13 @@
+{"checks": [
+  {"name": "A tower shoots the UFOs that come in reach", "scene": "MainLevel", "steps": [
+    {"say": "Place a tower on 4,4, beside the start of the lane", "do": {"command": "game place_tower", "args": {"x": 4, "y": 4}}, "expect": {"towers": 1}, "stays": ["enemies", "wave", "shots"], "picture": "A tower beside the first stretch of the lane"},
+    {"say": "Press Enter: the first UFO comes in reach and is shot at once", "do": {"key": "Enter"}, "expect": {"wave": 1, "shots": {"rises": 1}}, "picture": "The turret aims at the first UFO; a shot may show"},
+    {"say": "Wait 3 seconds: the third hit destroys the first UFO", "do": {"waitMs": 3000}, "withinMs": 3000, "expect": {"enemies.destroyed": {"min": 1}, "shots": {"rises": 2}}, "stays": ["goal.health", "enemies.arrived"], "picture": "The first UFO is gone; the turret aims at the next one"}
+  ]},
+  {"name": "A tower stands only on a free cell", "scene": "MainLevel", "steps": [
+    {"say": "Try to place a tower on the lane at 3,3: refused", "do": {"command": "game place_tower", "args": {"x": 3, "y": 3}}, "expect": {"towers.refused": 1, "towers.refusal": "OnLane"}, "stays": ["towers"], "picture": "No tower on the lane"},
+    {"say": "Place a tower on 4,4", "do": {"command": "game place_tower", "args": {"x": 4, "y": 4}}, "expect": {"towers": 1}, "stays": ["towers.refused"], "picture": "One tower beside the lane"},
+    {"say": "Try 4,4 again: refused, a tower stands there", "do": {"command": "game place_tower", "args": {"x": 4, "y": 4}}, "expect": {"towers.refused": 2, "towers.refusal": "OnTower"}, "stays": ["towers"]},
+    {"say": "Try 20,3, outside the level: refused", "do": {"command": "game place_tower", "args": {"x": 20, "y": 3}}, "expect": {"towers.refused": 3, "towers.refusal": "OutsideLevel"}, "stays": ["towers"], "picture": "Still the one tower"}
+  ]}
+]}

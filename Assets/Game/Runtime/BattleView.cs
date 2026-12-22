@@ -60,6 +60,37 @@ namespace RoboDefenders.Game
         /// <summary>How many waves the level has.</summary>
         public int WaveCount => battle.WaveCount;
 
+        // Specs/tower.md. Stubs: not built yet. Each tower is shown as an object named TowerName + " x,y" at the
+        // scene's root, on its cell, with a child named TurretName that turns to its target; each shot as an
+        // object named ShotName.
+
+        /// <summary>The start of the name of every object that shows a tower: "Tower 4,4".</summary>
+        public const string TowerName = "Tower";
+
+        /// <summary>The name of the part of a tower that turns to its target; its forward (+Z) points at it.</summary>
+        public const string TurretName = "Turret";
+
+        /// <summary>The name of every object that shows a shot.</summary>
+        public const string ShotName = "Shot";
+
+        /// <summary>How many towers stand.</summary>
+        public int Towers => 0;
+
+        /// <summary>How many placements were refused since the level started.</summary>
+        public int TowersRefused => 0;
+
+        /// <summary>Why the last placement was refused; null before the first refusal.</summary>
+        public TowerPlacement? LastRefusal => null;
+
+        /// <summary>How many enemies towers have destroyed since the level started.</summary>
+        public int EnemiesDestroyed => 0;
+
+        /// <summary>How many shots all towers together have fired since the level started.</summary>
+        public int Shots => 0;
+
+        /// <summary>Asks the battle to put a tower on this cell, and shows it if it stands. Returns what the battle did.</summary>
+        public TowerPlacement PlaceTower(Cell cell) => throw new System.NotImplementedException("Specs/tower.md");
+
         /// <summary>Sends one enemy from the spawn. Once the battle is won or lost it sends and shows nothing.</summary>
         public void SendEnemy()
         {

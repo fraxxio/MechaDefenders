@@ -53,5 +53,47 @@ namespace RoboDefenders.Core
 
         /// <summary>Seconds from the moment a wave is gone to the start of the next. A battle refuses less than 0.</summary>
         public float WaveBreak { get; set; } = DefaultWaveBreak;
+
+        // Towers and enemy health. Spec: Specs/tower.md. Stubs: not built yet.
+
+        /// <summary>How many steps (<see cref="Cell.DistanceTo"/>) a tower reaches, by default.</summary>
+        public const int DefaultTowerRange = 3;
+
+        /// <summary>Seconds between two shots of the same tower, by default.</summary>
+        public const float DefaultTowerFireInterval = 1f;
+
+        /// <summary>How much health one shot takes, by default.</summary>
+        public const int DefaultTowerDamage = 1;
+
+        /// <summary>The health every enemy comes with, by default.</summary>
+        public const int DefaultEnemyHealth = 3;
+
+        /// <summary>How many steps a tower reaches. A battle refuses less than 0.</summary>
+        public int TowerRange
+        {
+            get => throw new NotImplementedException("Specs/tower.md");
+            set => throw new NotImplementedException("Specs/tower.md");
+        }
+
+        /// <summary>Seconds between two shots of the same tower. A battle refuses 0 or less, or a number that isn't finite.</summary>
+        public float TowerFireInterval
+        {
+            get => throw new NotImplementedException("Specs/tower.md");
+            set => throw new NotImplementedException("Specs/tower.md");
+        }
+
+        /// <summary>How much health one shot takes. A battle refuses less than 1.</summary>
+        public int TowerDamage
+        {
+            get => throw new NotImplementedException("Specs/tower.md");
+            set => throw new NotImplementedException("Specs/tower.md");
+        }
+
+        /// <summary>The health every enemy comes with. A battle refuses less than 1.</summary>
+        public int EnemyHealth
+        {
+            get => throw new NotImplementedException("Specs/tower.md");
+            set => throw new NotImplementedException("Specs/tower.md");
+        }
     }
 }
