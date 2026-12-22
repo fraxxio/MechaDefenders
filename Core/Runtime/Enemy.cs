@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace RoboDefenders.Core
 {
@@ -11,39 +12,183 @@ namespace RoboDefenders.Core
     /// </remarks>
     public sealed class Enemy
     {
+        private const double Radius = 0.5;
+        private const double ArcLength = Math.PI / 4; // a quarter circle of radius 0.5
+
+        private readonly List<Piece> path;
+        private readonly double length;
+        /// <summary>Walked in double, so many small steps add up like one big one.</summary>
+        private double walked;
+        /// <summary>The piece the enemy is on; it only ever walks forwards.</summary>
+        private int piece;
+
         /// <summary>
         /// A new enemy standing on the centre of the lane's spawn, facing along the first leg, that walks at
         /// <paramref name="speed"/> cells per second (a battle passes its <see cref="BattleSettings.EnemySpeed"/>).
         /// A null lane throws <see cref="ArgumentNullException"/>; a speed of 0 or less throws
         /// <see cref="ArgumentOutOfRangeException"/>.
         /// </summary>
-        public Enemy(Lane lane, float speed) => throw new NotImplementedException();
+        public Enemy(Lane lane, float speed)
+        {
+            if (lane == null) throw new ArgumentNullException(nameof(lane));
+            if (!(speed > 0f) || float.IsInfinity(speed)) throw new ArgumentOutOfRangeException(nameof(speed), speed, "an enemy needs a speed above 0");
+            Speed = speed;
+            path = BuildPath(lane);
+            foreach (var p in path) length += p.Length;
+        }
 
         /// <summary>How fast this enemy walks along its path, in cells per second.</summary>
-        public float Speed => throw new NotImplementedException();
+        public float Speed { get; }
 
         /// <summary>Where the enemy is, in cells, along Core's X.</summary>
-        public float X => throw new NotImplementedException();
+        public float X { get; private set; }
 
         /// <summary>Where the enemy is, in cells, along Core's Y (the world's Z).</summary>
-        public float Y => throw new NotImplementedException();
+        public float Y { get; private set; }
 
         /// <summary>The way the enemy faces, in degrees clockwise from Up: Up 0, Right 90, Down 180, Left 270. Always in [0, 360).</summary>
-        public float Heading => throw new NotImplementedException();
+        public float Heading { get; private set; }
 
         /// <summary>How far the enemy has walked along its path, in cells. 0 at the spawn, <see cref="PathLength"/> at the goal.</summary>
-        public float Walked => throw new NotImplementedException();
+        public float Walked => (float)walked;
 
         /// <summary>The length of the whole path from the spawn's centre to the goal's centre, in cells.</summary>
-        public float PathLength => throw new NotImplementedException();
+        public float PathLength => (float)length;
 
         /// <summary>True once the enemy stands on the centre of the goal.</summary>
-        public bool ReachedGoal => throw new NotImplementedException();
+        public bool ReachedGoal { get; private set; }
 
         /// <summary>
         /// Walks on for this many seconds of game time, at its <see cref="Speed"/>, never past the goal.
         /// Negative time throws <see cref="ArgumentOutOfRangeException"/> and changes nothing.
         /// </summary>
-        public void Advance(float seconds) => throw new NotImplementedException();
+        public void Advance(float seconds)
+        {
+            if (!(seconds >= 0f)) throw new ArgumentOutOfRangeException(nameof(seconds), seconds, "time can't run backwards");
+            if (ReachedGoal || seconds == 0f) return;
+            walked += (double)Speed * seconds;
+            // A rounding error of a millionth of a cell still counts as there.
+            if (walked >= length - 1e-6)
+            {
+                walked = length;
+                ReachedGoal = true;
+            }
+            Place();
+        }
+
+        /// <summary>Sets X, Y and Heading from <see cref="walked"/>.</summary>
+        private void Place()
+        {
+            var start = 0.0;
+            for (var i = 0; i < piece; i++) start += path[i].Length;
+            while (piece < path.Count - 1 && walked >= start + path[piece].Length)
+            {
+                start += path[piece].Length;
+                piece++;
+            }
+            var p = path[piece];
+            var t = Math.Min(1.0, Math.Max(0.0, (walked - start) / p.Length));
+            double x, y, heading;
+            if (p.Turn == 0)
+            {
+                x = p.FromX + (p.ToX - p.FromX) * t;
+                y = p.FromY + (p.ToY - p.FromY) * t;
+                heading = p.Heading;
+            }
+            else
+            {
+                // Around the inner corner O: from O - out·r to O + in·r, the tangent turning from In to Out.
+                var phi = t * Math.PI / 2;
+                Vector(p.In, out var inX, out var inY);
+                Vector(p.Out, out var outX, out var outY);
+                x = p.CentreX + Radius * (-outX * Math.Cos(phi) + inX * Math.Sin(phi));
+                y = p.CentreY + Radius * (-outY * Math.Cos(phi) + inY * Math.Sin(phi));
+                heading = p.Heading + p.Turn * t;
+            }
+            X = (float)x;
+            Y = (float)y;
+            Heading = Normalise(heading);
+        }
+
+        private static float Normalise(double degrees)
+        {
+            var h = (float)(((degrees % 360) + 360) % 360);
+            return h >= 360f ? 0f : h;
+        }
+
+        private static void Vector(Direction d, out double x, out double y)
+        {
+            x = d == Direction.Right ? 1 : d == Direction.Left ? -1 : 0;
+            y = d == Direction.Up ? 1 : d == Direction.Down ? -1 : 0;
+        }
+
+        /// <summary>
+        /// One piece per lane cell: half a cell out of the spawn, a straight cell or a quarter circle through
+        /// each cell between, half a cell into the goal.
+        /// </summary>
+        private List<Piece> BuildPath(Lane lane)
+        {
+            var cells = lane.Cells;
+            var pieces = new List<Piece>(cells.Count);
+            for (var i = 0; i < cells.Count; i++)
+            {
+                var c = cells[i];
+                var din = i > 0 ? Lane.Towards(cells[i - 1], c) : Lane.Towards(c, cells[i + 1]);
+                var dout = i < cells.Count - 1 ? Lane.Towards(c, cells[i + 1]) : din;
+                Vector(din, out var inX, out var inY);
+                Vector(dout, out var outX, out var outY);
+                var piece = new Piece { In = din, Out = dout, Heading = (int)din * 90 };
+                if (i == 0)
+                {
+                    piece.FromX = c.X;
+                    piece.FromY = c.Y;
+                    piece.ToX = c.X + outX * 0.5;
+                    piece.ToY = c.Y + outY * 0.5;
+                    piece.Length = 0.5;
+                }
+                else if (i == cells.Count - 1)
+                {
+                    piece.FromX = c.X - inX * 0.5;
+                    piece.FromY = c.Y - inY * 0.5;
+                    piece.ToX = c.X;
+                    piece.ToY = c.Y;
+                    piece.Length = 0.5;
+                }
+                else if (din == dout)
+                {
+                    piece.FromX = c.X - inX * 0.5;
+                    piece.FromY = c.Y - inY * 0.5;
+                    piece.ToX = c.X + outX * 0.5;
+                    piece.ToY = c.Y + outY * 0.5;
+                    piece.Length = 1;
+                }
+                else
+                {
+                    piece.CentreX = c.X - inX * 0.5 + outX * 0.5;
+                    piece.CentreY = c.Y - inY * 0.5 + outY * 0.5;
+                    // The short way round: +90 for a right turn, -90 for a left one.
+                    piece.Turn = ((int)dout - (int)din + 4) % 4 == 1 ? 90 : -90;
+                    piece.Length = ArcLength;
+                }
+                pieces.Add(piece);
+            }
+            X = cells[0].X;
+            Y = cells[0].Y;
+            Heading = Normalise(pieces[0].Heading);
+            return pieces;
+        }
+
+        /// <summary>A straight piece (Turn 0) or a quarter circle round a corner cell.</summary>
+        private struct Piece
+        {
+            public double Length;
+            public Direction In, Out;
+            /// <summary>The heading at the start of the piece; on a straight, all along it.</summary>
+            public double Heading;
+            /// <summary>Degrees turned over the piece: 0 on a straight, ±90 round a corner.</summary>
+            public double Turn;
+            public double FromX, FromY, ToX, ToY;
+            public double CentreX, CentreY;
+        }
     }
 }

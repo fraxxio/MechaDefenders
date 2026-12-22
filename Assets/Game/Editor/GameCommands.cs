@@ -73,15 +73,40 @@ namespace RoboDefenders.Editor
         }
 
         /// <summary>
-        /// Specs/enemy-walk.md. Stub: sends nothing yet. When built, it refuses outside Play mode or without a
-        /// BattleView, calls BattleView.SendEnemy() once, and reads the new enemy back before it reports success.
+        /// Specs/enemy-walk.md. Refuses outside Play mode or without a BattleView, calls BattleView.SendEnemy()
+        /// once, and reads the new enemy back before it reports success.
         /// </summary>
         [CliCommand(Group, "send_enemy", "Send one enemy from the spawn down the lane. Play mode only.")]
         internal static ExitCode SendEnemy(CommandContext cmd)
         {
-            cmd.Result.Write(new { sent = 0 });
+            if (!Application.isPlaying)
+            {
+                cmd.Log.Error("Enemies can only be sent in Play mode. Start it with 'editor.playmode start'.");
+                return ExitCode.Failed;
+            }
+            var views = UnityEngine.Object.FindObjectsByType<BattleView>();
+            if (views.Length != 1)
+            {
+                cmd.Log.Error($"The active scene '{SceneManager.GetActiveScene().name}' has {views.Length} BattleViews, not one. Load MainLevel first.");
+                return ExitCode.Failed;
+            }
+            var view = views[0];
+            var before = view.EnemiesOnLane;
+            var shownBefore = CountEnemyObjects();
+            view.SendEnemy();
+            var after = view.EnemiesOnLane;
+            var shown = CountEnemyObjects();
+            if (after != before + 1 || shown != shownBefore + 1)
+            {
+                cmd.Log.Error($"Sent an enemy, but the lane went from {before} to {after} enemies and the scene from {shownBefore} to {shown} '{BattleView.EnemyName}' objects.");
+                return ExitCode.Failed;
+            }
+            cmd.Result.Write(new { sent = 1, enemies = after });
             return ExitCode.Success;
         }
+
+        private static int CountEnemyObjects() => UnityEngine.Object.FindObjectsByType<Transform>()
+            .Count(t => t.name == BattleView.EnemyName && t.gameObject.activeInHierarchy);
 
         [CliCommand(Group, "load_scene", "Load a scene from the build settings by name, in Edit or Play mode. In Edit mode, refuses if the open scene has unsaved changes.", Effect = CommandEffect.Idempotent)]
         internal static async Task<ExitCode> LoadScene(CommandContext cmd, [CliArg("name", "Scene name without folder or extension, such as MainLevel", Required = true)] string name)
