@@ -147,6 +147,24 @@ namespace RoboDefenders.Core
             return new Battle(level.Lane, settings) { Level = level };
         }
 
+        // The character. Spec: Specs/move.md.
+
+        /// <summary>
+        /// A battle on this level, as <see cref="ForLevel(Level, BattleSettings)"/>, whose character moves with these
+        /// numbers (a copy). Also refuses null player settings with <see cref="ArgumentNullException"/>, and a speed
+        /// or turn speed of 0 or less, a speed-up or slow-down time below 0, any of them not finite, or a radius of 0
+        /// or less or of 0.5 or more with <see cref="ArgumentOutOfRangeException"/>.
+        /// </summary>
+        public static Battle ForLevel(Level level, BattleSettings settings, PlayerSettings playerSettings)
+            => throw new NotImplementedException();
+
+        /// <summary>
+        /// The character, standing on <see cref="RoboDefenders.Core.Level.PlayerStart"/> when the battle is made;
+        /// null for a battle made with a lane alone. Towers block it, and no tower can be placed on a cell its body
+        /// covers (<see cref="TowerPlacement.OnPlayer"/>).
+        /// </summary>
+        public Player Player => throw new NotImplementedException();
+
         /// <summary>The level this battle was made with; null for a battle made with a lane alone.</summary>
         public Level Level { get; private set; }
 

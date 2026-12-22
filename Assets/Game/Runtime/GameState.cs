@@ -64,6 +64,14 @@ namespace RoboDefenders.Game
             Add("enemies.destroyed", battle != null ? battle.EnemiesDestroyed : 0);
             // Specs/money.md. Outside Play mode it is 0.
             Add("money", battle != null ? battle.Money : 0);
+            // Specs/move.md. In cells and degrees, 3 decimals. Outside Play mode all are 0.
+            // Stub: not built yet, so always 0.
+            Add("player.x", 0);
+            Add("player.y", 0);
+            Add("player.facing", 0);
+            Add("player.speed", 0);
+            Add("camera.focus.x", 0);
+            Add("camera.focus.y", 0);
             state = text.ToString().TrimEnd('\n');
             return true;
         }

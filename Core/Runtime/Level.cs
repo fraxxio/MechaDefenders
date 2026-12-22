@@ -14,6 +14,18 @@ namespace RoboDefenders.Core
                 if (!Contains(c)) throw new ArgumentException($"the lane leaves the level at {c}");
         }
 
+        /// <summary>
+        /// A level whose character starts on <paramref name="playerStart"/>. A start outside the level throws
+        /// <see cref="ArgumentException"/>. Spec: Specs/move.md.
+        /// </summary>
+        public Level(int width, int height, Lane lane, Cell playerStart) => throw new NotImplementedException();
+
+        /// <summary>
+        /// The cell the character starts on: the one given, or the lane's spawn for a level made without one.
+        /// Level.Main: 6,3. Spec: Specs/move.md.
+        /// </summary>
+        public Cell PlayerStart => throw new NotImplementedException();
+
         public int Width { get; }
         public int Height { get; }
         public Lane Lane { get; }

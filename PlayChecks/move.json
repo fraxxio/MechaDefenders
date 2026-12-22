@@ -1,0 +1,22 @@
+{"checks": [
+  {"name": "WASD walks the character and the camera follows", "scene": "MainLevel", "steps": [
+    {"say": "Hold D for a second: the character walks right, turns to face right, and the camera follows", "do": {"key": "D", "holdMs": 1000}, "expect": {"player.x": {"rises": 3}, "player.facing": {"min": 89, "max": 91}, "camera.focus.x": {"rises": 3}}, "stays": ["player.y"], "picture": "The capsule stands about 4 cells right of where it started, facing right, in the middle of the view"},
+    {"say": "Hold W for half a second: it walks away from the camera", "do": {"key": "W", "holdMs": 500}, "expect": {"player.y": {"rises": 1.5}, "player.facing": {"min": 0, "max": 1}, "camera.focus.y": {"rises": 1.5}}, "picture": "The capsule has walked up the screen, onto the lane, facing away from the camera"},
+    {"say": "Hold A for half a second: it walks left and turns to face left", "do": {"key": "A", "holdMs": 500}, "expect": {"player.x": {"falls": 1.5}, "player.facing": {"min": 269, "max": 271}}},
+    {"say": "Hold S for half a second: it walks towards the camera", "do": {"key": "S", "holdMs": 500}, "expect": {"player.y": {"falls": 1.5}, "player.facing": {"min": 179, "max": 181}}, "picture": "The capsule faces the camera, the view still centred on it"}
+  ]},
+  {"name": "Pausing stops the character", "scene": "MainLevel", "steps": [
+    {"say": "Hold D for half a second: the character walks right", "do": {"key": "D", "holdMs": 500}, "expect": {"player.x": {"rises": 1.5}}},
+    {"say": "Pause with P", "do": {"key": "P"}, "expect": {"paused": 1}},
+    {"say": "Hold W for a second while paused: nothing moves", "do": {"key": "W", "holdMs": 1000}, "expect": {"time.real": {"rises": 1}}, "stays": ["player.x", "player.y", "player.facing", "camera.focus.x", "camera.focus.y"], "picture": "PAUSED over the level; the capsule still faces right where it stopped"},
+    {"say": "Press P to go on, and hold W: now it walks", "do": {"key": "P"}, "expect": {"paused": 0}},
+    {"say": "Hold W for half a second", "do": {"key": "W", "holdMs": 500}, "expect": {"player.y": {"rises": 1.5}}}
+  ]},
+  {"name": "Towers block the character and can't stand on it", "scene": "MainLevel", "steps": [
+    {"say": "Try to place a tower on 6,3, where the character stands: refused, and it costs nothing", "do": {"command": "game place_tower", "args": {"x": 6, "y": 3}}, "expect": {"towers.refused": 1, "towers.refusal": "OnPlayer"}, "stays": ["towers", "money"], "picture": "No tower under the capsule"},
+    {"say": "Place a tower on 8,3, two cells to its right", "do": {"command": "game place_tower", "args": {"x": 8, "y": 3}}, "expect": {"towers": 1, "money": 30}},
+    {"say": "Hold D for a second and a half: it walks up to the tower and stops against it", "do": {"key": "D", "holdMs": 1500}, "expect": {"player.x": {"min": 7.19, "max": 7.21}}, "stays": ["player.y"], "picture": "The capsule stands right against the left side of the tower"},
+    {"say": "Hold W for half a second: it walks up along the tower's side, free of it", "do": {"key": "W", "holdMs": 500}, "expect": {"player.y": {"rises": 1.5}}},
+    {"say": "Hold S for a second: it walks back down past the tower's side", "do": {"key": "S", "holdMs": 1000}, "expect": {"player.y": {"falls": 3}, "player.x": {"min": 7.1, "max": 7.3}}, "picture": "The capsule below the tower, as far right as before"}
+  ]}
+]}

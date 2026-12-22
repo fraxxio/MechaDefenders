@@ -83,5 +83,7 @@ namespace RoboDefenders.Core
         BattleOver,
         /// <summary>Refused: the player has less money than a tower costs. Spec: Specs/money.md.</summary>
         NotEnoughMoney,
+        /// <summary>Refused: the character's body is on the cell. Spec: Specs/move.md.</summary>
+        OnPlayer,
     }
 }
