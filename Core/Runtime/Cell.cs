@@ -23,6 +23,22 @@ namespace RoboDefenders.Core
             _ => throw new ArgumentOutOfRangeException(nameof(d), d, null),
         };
 
+        /// <summary>
+        /// How many steps apart this cell and <paramref name="other"/> are. One step goes one cell left, right,
+        /// up or down, never diagonally; nothing on the grid blocks a step. This is the distance towers will use
+        /// for their range. See Specs/cell-distance.md.
+        /// </summary>
+        /// <remarks>
+        /// Columns crossed plus rows crossed. Never throws: the sum is taken in <c>long</c>, so a distance above
+        /// <see cref="int.MaxValue"/> (outside the spec's supported range) wraps instead of failing.
+        /// </remarks>
+        public int DistanceTo(Cell other)
+        {
+            long dx = (long)other.X - X;
+            long dy = (long)other.Y - Y;
+            return unchecked((int)((dx < 0 ? -dx : dx) + (dy < 0 ? -dy : dy)));
+        }
+
         public bool Equals(Cell o) => X == o.X && Y == o.Y;
         public override bool Equals(object obj) => obj is Cell o && Equals(o);
         public override int GetHashCode() => (X * 397) ^ Y;
