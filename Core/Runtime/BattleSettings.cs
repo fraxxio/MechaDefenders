@@ -5,7 +5,7 @@ namespace RoboDefenders.Core
 {
     /// <summary>
     /// The numbers of the battle rules, all in one place, so that a later config panel can change and save them.
-    /// A <see cref="Battle"/> is made with them. Specs: Specs/enemy-walk.md, Specs/waves.md.
+    /// A <see cref="Battle"/> is made with them. Specs: Specs/enemy-walk.md, Specs/waves.md, Specs/tower.md, Specs/money.md.
     /// </summary>
     /// <remarks>
     /// A new <see cref="BattleSettings"/> holds the defaults. A battle keeps the numbers it was made with:

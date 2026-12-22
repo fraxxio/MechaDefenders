@@ -115,9 +115,10 @@ namespace RoboDefenders.Editor
         /// <summary>
         /// Specs/tower.md. Play mode only. Calls BattleView.PlaceTower once on the cell. A tower that stands is read
         /// back (the count and its object) before success; a refusal also exits with success, with placed=false and
-        /// the reason, and a warning that says why in words.
+        /// the reason, and a warning that says why in words. Specs/money.md: a tower costs money, and one refused
+        /// for money (NotEnoughMoney) is reported like the other refusals.
         /// </summary>
-        [CliCommand(Group, "place_tower", "Place a tower, for free, on a free cell of the level: not on the lane, not on another tower. Play mode only.")]
+        [CliCommand(Group, "place_tower", "Place a tower on a free cell of the level (not on the lane, not on another tower), if the player has the money it costs. Play mode only.")]
         internal static ExitCode PlaceTower(CommandContext cmd,
             [CliArg("x", "The cell's column, from 0 at the left", Required = true)] int x,
             [CliArg("y", "The cell's row, from 0 at the bottom", Required = true)] int y)
@@ -145,8 +146,8 @@ namespace RoboDefenders.Editor
                     cmd.Log.Error($"The tower on {cell} was refused ({result}), but the refusals went from {refusedBefore} to {view.TowersRefused} and the towers from {before} to {view.Towers}.");
                     return ExitCode.Failed;
                 }
-                cmd.Log.Warning(Why(cell, result));
-                cmd.Result.Write(new { placed = false, x, y, reason = result.ToString(), towers = view.Towers, refused = view.TowersRefused });
+                cmd.Log.Warning(Why(view, cell, result));
+                cmd.Result.Write(new { placed = false, x, y, reason = result.ToString(), towers = view.Towers, refused = view.TowersRefused, money = view.Money });
                 return ExitCode.Success;
             }
             var name = $"{BattleView.TowerName} {cell}";
@@ -156,16 +157,17 @@ namespace RoboDefenders.Editor
                 cmd.Log.Error($"Placed a tower on {cell}, but the towers went from {before} to {view.Towers} and the scene has {shown} '{name}' objects, not one.");
                 return ExitCode.Failed;
             }
-            cmd.Result.Write(new { placed = true, x, y, towers = view.Towers });
+            cmd.Result.Write(new { placed = true, x, y, towers = view.Towers, money = view.Money });
             return ExitCode.Success;
         }
 
-        private static string Why(Cell cell, TowerPlacement refusal) => refusal switch
+        private static string Why(BattleView view, Cell cell, TowerPlacement refusal) => refusal switch
         {
             TowerPlacement.OutsideLevel => $"No tower placed: {cell} is outside the level, which is {Level.Main.Width} by {Level.Main.Height} cells.",
             TowerPlacement.OnLane => $"No tower placed: {cell} is on the lane.",
             TowerPlacement.OnTower => $"No tower placed: a tower already stands on {cell}.",
             TowerPlacement.BattleOver => $"No tower placed on {cell}: the battle is over. Load the level again to restart.",
+            TowerPlacement.NotEnoughMoney => $"No tower placed on {cell}: it costs {view.TowerCost} and you have {view.Money}.",
             _ => $"No tower placed on {cell}: {refusal}.",
         };
 

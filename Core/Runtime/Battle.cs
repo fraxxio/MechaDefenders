@@ -5,7 +5,7 @@ namespace RoboDefenders.Core
 {
     /// <summary>
     /// The enemies on a lane, the health of its goal, the waves that bring enemies, and whether the battle is won
-    /// or lost. Specs: Specs/enemy-walk.md, Specs/waves.md.
+    /// or lost, and the player's money. Specs: Specs/enemy-walk.md, Specs/waves.md, Specs/tower.md, Specs/money.md.
     /// </summary>
     public sealed class Battle
     {
@@ -34,7 +34,7 @@ namespace RoboDefenders.Core
         /// A battle on this lane with these numbers: full goal health, no enemies, waiting for
         /// <see cref="StartWaves"/>. It keeps the numbers it is made with.
         /// A null lane, settings or wave sizes throws <see cref="ArgumentNullException"/>; an enemy speed of 0 or
-        /// less, a starting health below 1, a cost below 0, no waves, a wave of fewer than 1 enemy, a spawn interval
+        /// less, a starting health below 1, a cost below 0, a starting money, tower cost or kill reward below 0, no waves, a wave of fewer than 1 enemy, a spawn interval
         /// of 0 or less, a break below 0, or a speed, interval or break that isn't finite throws
         /// <see cref="ArgumentOutOfRangeException"/>.
         /// </summary>
@@ -66,6 +66,16 @@ namespace RoboDefenders.Core
                 throw new ArgumentOutOfRangeException(nameof(settings), settings.TowerDamage, "a tower's damage must be at least 1");
             if (settings.EnemyHealth < 1)
                 throw new ArgumentOutOfRangeException(nameof(settings), settings.EnemyHealth, "an enemy's health must be at least 1");
+            if (settings.StartingMoney < 0)
+                throw new ArgumentOutOfRangeException(nameof(settings), settings.StartingMoney, "the starting money can't be below 0");
+            if (settings.TowerCost < 0)
+                throw new ArgumentOutOfRangeException(nameof(settings), settings.TowerCost, "a tower's cost can't be below 0");
+            if (settings.KillReward < 0)
+                throw new ArgumentOutOfRangeException(nameof(settings), settings.KillReward, "the kill reward can't be below 0");
+            StartingMoney = settings.StartingMoney;
+            TowerCost = settings.TowerCost;
+            KillReward = settings.KillReward;
+            Money = StartingMoney;
             TowerRange = settings.TowerRange;
             TowerFireInterval = settings.TowerFireInterval;
             TowerDamage = settings.TowerDamage;
@@ -162,14 +172,19 @@ namespace RoboDefenders.Core
         public int EnemiesDestroyed { get; private set; }
 
         /// <summary>
-        /// Puts a tower on this cell, for free, and returns <see cref="TowerPlacement.Placed"/>; or places nothing,
-        /// counts the refusal in <see cref="TowersRefused"/> and returns why. It starts nothing; a tower placed with
+        /// Puts a tower on this cell for <see cref="TowerCost"/> and returns <see cref="TowerPlacement.Placed"/>; or
+        /// places nothing, spends nothing, counts the refusal in <see cref="TowersRefused"/> and returns why. The
+        /// cell's reasons and <see cref="TowerPlacement.BattleOver"/> come before <see cref="TowerPlacement.NotEnoughMoney"/>. It starts nothing; a tower placed with
         /// an enemy in reach fires at the next <see cref="Advance"/>.
         /// </summary>
         public TowerPlacement PlaceTower(Cell cell)
         {
             var result = Placement(cell);
-            if (result == TowerPlacement.Placed) towers.Add(new Tower(this, cell));
+            if (result == TowerPlacement.Placed)
+            {
+                towers.Add(new Tower(this, cell));
+                Money -= TowerCost;
+            }
             else TowersRefused++;
             return result;
         }
@@ -181,26 +196,27 @@ namespace RoboDefenders.Core
             if (Lane.Contains(cell)) return TowerPlacement.OnLane;
             foreach (var tower in towers)
                 if (tower.Cell == cell) return TowerPlacement.OnTower;
+            // Only a tower that would otherwise stand is refused for money.
+            if (Money < TowerCost) return TowerPlacement.NotEnoughMoney;
             return TowerPlacement.Placed;
         }
 
-        // Money. Spec: Specs/money.md. Stubs: the rules are not built yet.
+        // Money. Spec: Specs/money.md.
 
         /// <summary>The money the player had at the start of this battle: a copy of <see cref="BattleSettings.StartingMoney"/>.</summary>
-        public int StartingMoney => throw new NotImplementedException("Specs/money.md");
+        public int StartingMoney { get; }
 
         /// <summary>What one tower costs in this battle: a copy of <see cref="BattleSettings.TowerCost"/>.</summary>
-        public int TowerCost => throw new NotImplementedException("Specs/money.md");
+        public int TowerCost { get; }
 
         /// <summary>What each enemy destroyed by a tower earns in this battle: a copy of <see cref="BattleSettings.KillReward"/>.</summary>
-        public int KillReward => throw new NotImplementedException("Specs/money.md");
+        public int KillReward { get; }
 
         /// <summary>
         /// The money the player has now: <see cref="StartingMoney"/>, <see cref="TowerCost"/> less for each tower
         /// placed, <see cref="KillReward"/> more for each enemy a tower destroyed. Never below 0.
         /// </summary>
-        // Stub: 0 until the feature is built, so that the game state can already report it.
-        public int Money => 0;
+        public int Money { get; private set; }
 
         /// <summary>
         /// Starts the waves: the first wave starts at once, and its first enemy comes at once. True if it started them;
@@ -352,6 +368,7 @@ namespace RoboDefenders.Core
                 if (hit.Health > 0) continue;
                 enemies.Remove(hit);
                 EnemiesDestroyed++;
+                Money += KillReward;
             }
             return fired;
         }

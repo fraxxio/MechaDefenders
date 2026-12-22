@@ -8,7 +8,7 @@ namespace RoboDefenders.Game
     /// Shows the enemies and towers of the running level and lets game time pass for them. Holds a Core
     /// <see cref="RoboDefenders.Core.Battle"/> made from the level; the rules are there.
     /// Enter (counted by <see cref="GameInput"/>) starts the battle's waves.
-    /// Specs: Specs/enemy-walk.md, Specs/waves.md, Specs/tower.md.
+    /// Specs: Specs/enemy-walk.md, Specs/waves.md, Specs/tower.md, Specs/money.md.
     /// </summary>
     public sealed class BattleView : MonoBehaviour
     {
@@ -116,6 +116,9 @@ namespace RoboDefenders.Game
 
         /// <summary>The money the player has now. Spec: Specs/money.md.</summary>
         public int Money => battle.Money;
+
+        /// <summary>What one tower costs in this level. Spec: Specs/money.md.</summary>
+        public int TowerCost => battle.TowerCost;
 
         /// <summary>Asks the battle to put a tower on this cell, and shows it if it stands. Returns what the battle did.</summary>
         public TowerPlacement PlaceTower(Cell cell)
